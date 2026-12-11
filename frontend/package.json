@@ -1,0 +1,50 @@
+{
+  "name": "@yothenss/frontend/main",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "webpack serve --mode development",
+    "typecheck": "tsc --noEmit",
+    "build": "webpack --mode production"
+  },
+  "dependencies": {
+    "@types/youtube-player": "^5.5.11",
+    "hash.js": "^1.1.7",
+    "react": "16.14.0",
+    "react-dom": "16.14.0",
+    "sha256": "^0.2.0"
+  },
+  "browserslist": [
+    "ie 6",
+    "ie 7",
+    "ie 8",
+    "ie 9",
+    "ie 10",
+    "ie 11",
+    "Firefox >= 2",
+    "Chrome >= 1",
+    "Safari >= 3",
+    "Opera >= 9",
+    "iOS >= 3",
+    "Android >= 2.3"
+  ],
+  "devDependencies": {
+    "@types/react": "^16.14.62",
+    "@types/react-dom": "^16.9.25",
+    "@types/sha256": "^0.2.2",
+    "css-loader": "^7.1.5",
+    "google-closure-compiler": "^20261122.0.0",
+    "mini-css-extract-plugin": "^2.10.2",
+    "postcss-loader": "^8.2.1",
+    "postcss-preset-env": "^11.6.2",
+    "sass": "^1.106.1",
+    "sass-loader": "^17.0.1",
+    "style-loader": "^4.0.0",
+    "terser-webpack-plugin": "^5.6.1",
+    "ts-loader": "^9.5.2",
+    "typescript": "^6.0.3",
+    "webpack": "^5.112.2",
+    "webpack-cli": "^6.0.1",
+    "webpack-dev-server": "^6.1.0"
+  }
+}

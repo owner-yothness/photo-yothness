@@ -1,0 +1,253 @@
+import FramewerkServer from "hono";
+import { DataPageRenderApplication } from "../../types";
+import { getDatabase } from "../../databases/sql";
+import { AUTH_HOST } from "../../constants";
+import { Auth$getDataLoginData } from "./auth";
+
+
+function Look(data: DataPageRenderApplication[2]) {
+    for (let index = 0; index < (data?.length || 0); index++) {
+        data![index][1] = `https://beta-storage.vercel.app/${data![index][1]}=s300-c0xff0f0f0f-no-rj`
+        data![index][2] = `/post/${data![index][2]}`
+    }
+    return data;
+}
+
+/**
+ * 
+ * @param path /..
+ * @param hl en, jp, es, pt
+ * @param clientName 0 = mobile | 1 = webpc | 2 = webmob | 3= tv
+ */
+export async function PageHenadleData(
+    ctx: FramewerkServer.Context,
+    path: string,
+    hl: string,
+    clientName: 0 | 1 | 2 | 3,
+    au: number,
+    L = Auth$getDataLoginData(ctx, au ?? 0)
+) {
+    const DL = await L;
+    const data: DataPageRenderApplication = ["", null, null, null, null, null, "", [""]]
+
+
+    if (!DL && (
+        path === "/feed/you" ||
+        path === "/feed/follow" ||
+        path === "/feed" ||
+        path === "/create"
+    )) {
+        const U = new URL(ctx.req.url)
+        U.pathname = path;
+        data[1] = [
+            "Sign in to continue",
+            path === "/feed/follow"
+                ? "Log in to follow your favorite people and keep up with their latest posts."
+                : "Log in to view this profile and discover more about this person.",
+            path === "/feed/follow" ? "favorite" : "person",
+            [
+                [`${AUTH_HOST}&hl=${hl}&continue=${encodeURIComponent(U.origin + "/handle_login?next=" + encodeURIComponent(U.href))}`, "Sign In"]
+            ]
+        ]
+    } else if (path == "/") {
+        data[4] = [
+            [0, "Start uploading or discovering", "h1"],
+            [0, "Upload or search for the content/person you like.", "oen"]
+        ]
+    } else if (path == "/feed") {
+        const sqData = await getDatabase()`
+        with _res as (
+            select 1 as "0", 'https://beta-storage.vercel.app/' || c.storage_id || '=s300-c0xff0f0f0f-no-rj' as "1", ('/post/' || c.id) as "2", a.name as "3", a.handle as "4", a.id as "5" from photography.photo c join photography.profile a on c.profile_id = a.id
+        )
+        select * from (
+            select 0 as "0", 'FY' as "1", (select json_agg(a) from _res a) as "2"
+            union all
+            select 0 as "0", 'YF' as "1", (select json_agg(a) from _res a) as "2"
+            union all
+            select 0 as "0", 'TR' as "1", (select json_agg(a) from _res a) as "2"
+        )`
+        data[2] = sqData as any;
+        (data[2]![0][2] as any[]).push([
+            1,
+            "https://im.vsco.co/aws-us-west-2/736cf1/331424290/6a95c698c0ac51b67c8e85d4/vsco_083126.jpg?w=480&dpr=2",
+            "/"
+        ],
+            [
+                1,
+                "https://im.vsco.co/aws-us-west-2/736cf1/331424290/6abfdaffc775813dd879b04e/vsco_100226.jpg?w=480&dpr=2",
+                "/"
+            ],
+            [
+                1,
+                "https://im.vsco.co/aws-us-west-2/736cf1/331424290/69d25cb7908ca1585201ce9a/71D09091-3F5B-46DD-9B37-88244FEC62D4?w=480&dpr=2",
+                "/"
+            ])
+
+    } else if (path == "/feed/follow") {
+
+    } else if (path == "/feed/you") {
+        const [USER_DATA_INTO] = await getDatabase()`
+        with _res as (
+            select 1 as "0", 'https://beta-storage.vercel.app/' || c.storage_id || '=s300-c0xff0f0f0f-no-rj' as "1", ('/post/' || c.id) as "2", a.name as "3", a.handle as "4", a.id as "5" from photography.photo c join photography.profile a on c.profile_id = a.id
+        ), _ct as (
+            select 0 as "0", 'FY' as "1", (select json_agg(a) from _res a) as "2", '/feed' as path
+            union all
+            select 0 as "0", 'YF' as "1", (select json_agg(a) from _res a) as "2", '/feed/follow'
+            union all
+            select 0 as "0", 'TR' as "1", (select json_agg(a) from _res a) as "2", ''
+        )
+        
+        select p.storage_id, u.profile as user_storage_id, p.handle, u.name as uname, p.name,  (
+                SELECT json_agg(
+                    json_build_array(0, "1", "2", path)
+                ) FROM _ct
+            )AS content from acc.users u left join photography.profile p on p.owner_id = u.id where u.id = ${DL!.user_id}`;
+        data[3] = [
+            [
+                `https://beta-storage.vercel.app/${USER_DATA_INTO.storage_id || USER_DATA_INTO.user_storage_id}=s84-c0xff0f0f0f-no-rj`, ""
+            ],
+            [USER_DATA_INTO.name || USER_DATA_INTO.uname, USER_DATA_INTO.handle ? [["@" + USER_DATA_INTO.handle]] : []],
+            [
+                ["See your profile", "B", "person", null, [0, "/@" + USER_DATA_INTO.handle]],
+                ["Edit profile", "B", "edit", null, [0, "/studio/edit"]],
+                ["Manager your account", "B", "edit", null, [0, "https://yothness.vercel.app/account?au=" + au]],
+            ]
+        ]
+
+        data[2] = USER_DATA_INTO.content || []
+        for (const element of data[2]!) {
+            element[1] = element[1] 
+        }
+    } else if (path == "/") {
+
+    } else if (path.startsWith("/post/")) {
+        path = path.slice(6);
+
+        const [profile] = await getDatabase()`select a.name,a.handle, p.id, p.storage_id, p.description from photography.photo p join photography.profile a on p.profile_id = a.id where p.id = ${path}`
+        if (profile) {
+            data[7][0] = profile.description ? profile.description : `Post of ${profile.name}'s`
+            data[5] = [
+                profile.id,
+                [
+                    [
+                        "", [
+                            [0, `https://beta-storage.vercel.app/${profile.storage_id}=s300-c0xff0f0f0f-no-rj`, 300],
+                            [0, `https://beta-storage.vercel.app/${profile.storage_id}=s700-c0xff0f0f0f-no-rj`, 700],
+                            [0, `https://beta-storage.vercel.app/${profile.storage_id}=s1200-c0xff0f0f0f-no-rj`, 1200],
+                            [0, `https://beta-storage.vercel.app/${profile.storage_id}=s4200-c0xff0f0f0f-no-rj`, 2200],
+                        ]
+                    ]
+                ],
+                profile.description || "",
+                [profile.name, profile.handle, "", ""]
+            ]
+        } else {
+
+        }
+    } else if (path == "/about") {
+        data[7][0] = "Abont Yothness Photo"
+        data[4] = [
+            [1, "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fca5a5'/%3E%3Cstop offset='100%25' stop-color='%23f472b6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='500' height='100' rx='0' fill='%23fff1f2'/%3E%3Crect x='220' y='20' width='60' height='60' rx='16' fill='url(%23g)'/%3E%3C/svg%3E", "Light pink background with a small rounded square featuring a red-to-pink gradient in the center", "_a001"],
+
+            [0, "Yothness Photo — A Modern Space for Visual Expression", "h1"],
+
+            [0, "Photography, Reimagined.", "h2"],
+            [0, "Yothness Photo is a modern photography and visual discovery platform designed for creators, photographers, and people who appreciate the art of capturing moments. Inspired by platforms like VSCO, Yothness takes the experience further with a more refined, contemporary, and design-driven approach, creating a space where photography feels more personal, expressive, and immersive.", "p"],
+
+            [0, "A New Perspective on Visual Sharing", "h2"],
+            [0, "Yothness reimagines what a photography platform can be. Combining the simplicity of a portfolio with the atmosphere of a visual community, it offers an experience that feels clean, sophisticated, and effortless.", "p"],
+            [0, "Its interface embraces modern design principles, thoughtful layouts, elegant typography, subtle interactions, and a carefully curated visual experience. Instead of overwhelming users with unnecessary elements, Yothness puts photography at the center of everything.", "p"],
+            [0, "The result is a platform that feels less like a traditional social network and more like a digital gallery — a place where images can breathe, creativity can flow, and visual stories can unfold naturally.", "p"],
+
+            [0, "Your Photography, Your Identity", "h2"],
+            [0, "A Personal Creative Space", "h3"],
+            [0, "Every creator deserves a space that represents more than just their photographs. Yothness gives users the opportunity to build a visual identity through their images, collections, and personal aesthetic.", "p"],
+            [0, "Curated Galleries", "h3"],
+            [0, "Organize your photography into beautiful collections and visual stories. From cinematic landscapes and street photography to portraits, architecture, fashion, and everyday moments, each gallery becomes an extension of your creative vision.", "p"],
+            [0, "Discover New Perspectives", "h3"],
+            [0, "Explore a constantly evolving world of visual inspiration. Discover photographers, creative styles, unexpected compositions, and new ways of seeing the world through a thoughtfully designed discovery experience.", "p"],
+
+            [0, "Designed Around the Visual Experience", "h2"],
+            [0, "Yothness believes that the interface should complement the photography, never compete with it. The platform embraces a modern editorial aesthetic, combining spacious compositions, minimal navigation, sophisticated visual hierarchy, and immersive image presentation.", "p"],
+            [0, "Less noise. More expression. Better photography experiences.", "p"],
+
+            [0, "Beyond Traditional Photography Platforms", "h2"],
+            [0, "While platforms like VSCO helped shape the modern creative photography community, Yothness explores a new direction: a more contemporary, immersive, and design-focused interpretation of that experience.", "p"],
+            [0, "It brings together the feeling of a personal photography portfolio, the inspiration of a creative community, and the simplicity of a modern visual platform.", "p"],
+            [0, "Yothness isn't about chasing engagement or filling a feed with endless content. It's about creating an environment where quality, individuality, and artistic expression matter.", "p"],
+
+            [0, "A Community Without Creative Limits", "h2"],
+            [0, "Photography connects people through perspectives, emotions, and experiences. Yothness aims to bring those connections together in a space where creativity is appreciated and individuality is encouraged.", "p"],
+
+            [0, "The Philosophy Behind Yothness", "h2"],
+            [0, "Yothness is built around a simple idea: photography deserves a better digital home. A place where design meets creativity. Where technology enhances artistic expression. Where personal collections feel like exhibitions, profiles feel like portfolios, and discovering photography becomes an experience of its own.", "p"],
+
+            [0, "Welcome to Yothness Photo.", "h2"],
+            [0, "Your perspective. Your aesthetic. Your visual world.", "h3"],
+            [0, "Yothness Photo — See differently.", "p"],
+        ]
+    } else {
+
+        const PATH = path.split("/")
+
+        let NEXT = ""
+        let ID = ""
+        let HANDLE = ""
+        let NAME = ""
+
+        const FIRST = PATH[1] || ""
+
+        if (FIRST === "c") {
+            ID = PATH[2] || ""
+            NEXT = PATH[3] || ""
+        } else if (FIRST[0] === "@") {
+            HANDLE = FIRST.slice(1)
+            NEXT = PATH[2] || ""
+        } else {
+            NAME = FIRST
+            NEXT = PATH[2] || ""
+        }
+        const [userData] = await getDatabase()`
+    SELECT
+        a.name,
+        a.handle,
+        a.cache_subscription,
+        a.storage_id,
+        a.id,
+        
+            (
+                SELECT json_agg(
+                    json_build_array(1, c.storage_id, c.id)
+                )
+                FROM photography.photo c
+                WHERE c.profile_id = a.id
+            )AS content
+    FROM photography.profile a
+    WHERE
+        (${ID} <> '' AND a.id = ${ID})
+        OR (${HANDLE} <> '' AND a.handle = ${HANDLE})
+        OR (${NAME} <> '' AND a.name ILIKE ${NAME})
+    LIMIT 1
+`
+        if (userData) {
+            data[3] = [
+                [
+                    `https://beta-storage.vercel.app/${userData.storage_id}=s71-c0xff0f0f0f-no-rj`, ""
+                ],
+                [userData.name, [
+                    ["@" + userData.handle],
+                    [userData.cache_subscription + "", "", "group"],
+                    ["0" + "", "", "\ue413"],
+                ]],
+                [["Follow", "H", null, null, [1, ""], ["Followed", "B", null, null, [1, ""]]]],
+                [
+                    ["Home", "/@" + userData.handle + ""],
+                    ["Rec", "/@" + userData.handle + "/s"],
+                ]
+            ]
+            data[2] = userData.content
+            Look(data[2])
+        }
+    }
+    return data
+}

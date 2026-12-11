@@ -1,0 +1,30 @@
+{
+  "name": "@yothenss/intern/photo",
+  "version": "0.0.1/2",
+  "description": "Structure Private Of Yothenss",
+  "main": "backend/infra/boot.ts",
+  "private": true,
+  "scripts": {
+    "start": "npx nodemon --watch backend --ignore static/ --ignore frontend/ ./backend/infra/server.ts",
+    "typecheck": "tsc --noEmit",
+    "i18n": "node cli/i18n"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@hono/node-server": "^2.1.5",
+    "@node-rs/argon2": "^2.2.2",
+    "dotenv": "^16.4.7",
+    "escape-html": "^1.0.3",
+    "hono": "^4.13.13",
+    "postgres": "^3.4.7",
+    "protobufjs": "^8.8.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@types/escape-html": "^1.0.4",
+    "@types/node": "^24.10.0"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "backend/infra/boot.ts",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "public/**",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/s/(.*)",
+      "dest": "/public/$1",
+      "headers": {
+        "Cache-Control": "public, max-age=31536000",
+        "server": "ysf",
+        "x-xss-protection": "0"
+      }
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/backend/infra/boot.ts",
+      "headers": {
+        "server": "yws",
+        "x-xss-protection": "0"
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+import { createSvg } from "../../scripts/utils/document/svg";
+import { temperatureToColor } from "../color/temperature";
+
+export const DeviceThermostatSvg = (temp = 36) => createSvg([
+    {
+        _fill: "#" + temperatureToColor(temp , true),
+        _path: "M8.46,20.54Q7,19.08 7,17q0-1.2 0.53-2.24T9,13V5Q9,3.75 9.88,2.88T12,2t2.13,0.88T15,5v8q0.95,0.72 1.48,1.76T17,17q0,2.07-1.46,3.54T12,22q-2.07,0-3.54-1.46ZM11,11h2V10H12V9h1V7H12V6h1V5q0-0.43-0.29-0.71T12,4T11.29,4.29T11,5v6Z"
+    }
+], "0 0 24 24")

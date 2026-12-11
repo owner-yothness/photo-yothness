@@ -1,0 +1,68 @@
+{
+    "es": {
+        "NAME": "Español",
+        "DIR": "ltr",
+        "ID": "es-ES",
+        "u/search": "Búsqueda"
+    },
+    "fr": {
+        "NAME": "Français",
+        "DIR": "ltr",
+        "ID": "fr-FR",
+        "u/search": "Recherche"
+    },
+    "en": {
+        "NAME": "English",
+        "DIR": "ltr",
+        "ID": "en-US",
+        "u/search": "Search"
+    },
+    "ko": {
+        "NAME": "한국어",
+        "DIR": "ltr",
+        "ID": "ko-KR",
+        "u/search": "검색"
+    },
+    "pt": {
+        "NAME": "Português (Brasil)",
+        "DIR": "ltr",
+        "ID": "pt-BR",
+        "u/search": "Pesquisar"
+    },
+    "pt-PT": {
+        "NAME": "Português (Portugal)",
+        "DIR": "ltr",
+        "ID": "pt-PT",
+        "u/search": "Pesquisar"
+    },
+    "ru": {
+        "NAME": "Русский",
+        "DIR": "ltr",
+        "ID": "ru-RU",
+        "u/search": "Поиск"
+    },
+    "ja": {
+        "NAME": "日本語",
+        "DIR": "ltr",
+        "ID": "ja-JP",
+        "u/search": "検索"
+    },
+    "zh-CN": {
+        "NAME": "简体中文",
+        "DIR": "ltr",
+        "ID": "zh-CN",
+        "u/search": "搜索"
+    },
+    "zh-TW": {
+        "NAME": "繁體中文",
+        "DIR": "ltr",
+        "ID": "zh-TW",
+        "u/search": "搜尋"
+    },
+    "zh-HK": {
+        "NAME": "繁體中文（香港）",
+        "DIR": "ltr",
+        "ID": "zh-HK",
+        "u/search": "搜尋"
+    }
+}
