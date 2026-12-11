@@ -67,22 +67,6 @@ export async function PageHenadleData(
             select 0 as "0", 'TR' as "1", (select json_agg(a) from _res a) as "2"
         )`
         data[2] = sqData as any;
-        (data[2]![0][2] as any[]).push([
-            1,
-            "https://im.vsco.co/aws-us-west-2/736cf1/331424290/6a95c698c0ac51b67c8e85d4/vsco_083126.jpg?w=480&dpr=2",
-            "/"
-        ],
-            [
-                1,
-                "https://im.vsco.co/aws-us-west-2/736cf1/331424290/6abfdaffc775813dd879b04e/vsco_100226.jpg?w=480&dpr=2",
-                "/"
-            ],
-            [
-                1,
-                "https://im.vsco.co/aws-us-west-2/736cf1/331424290/69d25cb7908ca1585201ce9a/71D09091-3F5B-46DD-9B37-88244FEC62D4?w=480&dpr=2",
-                "/"
-            ])
-
     } else if (path == "/feed/follow") {
 
     } else if (path == "/feed/you") {
