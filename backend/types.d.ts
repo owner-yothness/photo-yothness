@@ -24,15 +24,15 @@ export type DataPageRender = {
 }
 
 
-export type DataPageRenderApplicationRow = [TypePost: 1, Src: string, Href: string, Aspact?: number]
+export type DataPageRenderApplicationRow = [TypePost: 1|4, Src: string, Href: string, Aspact?: number, ChannelName?: string, Handle?: string]
 export type DataPageRenderApplication = [
-    a: string,
+    Null: "",
     ProtoPage: [Title: string, Description: string, Icon: string, Action: [Href: string, Title: string][]] | null,
     FeedContent: Array<
         [TypeRow: 0, Title: string, Content: Array<DataPageRenderApplicationRow>, HrefTop?: string] | DataPageRenderApplicationRow
     > | null,
     HeaderUserChannel: null | [
-        ProfileImage: [Src: string, Alt: string, HrefLink?: string, IsOwn?: boolean],
+        ProfileImage: [Src: string, Alt: string, HrefLink?: string, IsOwn?: boolean, isBig?: boolean],
         Details: [Title: string, DetalisInfo: Array<[Text: string, Id?: string, Icon?: string]>],
         Actions: Array<[Text: string, Style: "H" | "B", Icon: string | null, RightIcon: string | null, ServerData: [DoReq: 1, Data: string] | [DoOpen: 0, Src: string], ToggleData?: [Text: string, Style: "H" | "B", Icon: string | null, RightIcon: string | null, ServerData: [DoReq: 1, Data: string] | [DoOpen: 0, Src: string]]]>,
         BottomBar?: Array<[Text: string, Href: string, Icon?: string]> | null
@@ -60,7 +60,7 @@ export type DataPageRenderApplication = [
         ],
         isAds?: boolean
     ] | null,
-    a: string,
+    CreateScreen: [] | null,
     PageData: [
         Title: string,
         Description?: string

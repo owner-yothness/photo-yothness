@@ -1,9 +1,10 @@
 import type { DataPageRenderApplication } from "../../../backend/types"
 import { createElement } from "../shared/scripts/utils/document/create";
 import { querySelector, querySelectorAll } from "../shared/scripts/utils/document/selector";
-import { listen } from "../shared/scripts/utils/events/simple";
+import { listen, unlisten } from "../shared/scripts/utils/events/simple";
 import { allEventForServerSizeRender, InicializeServerSizeRenderElement, refServerSizeRenderElement } from "../shared/scripts/utils/ssr/resolve";
 import { RequestXmlSecure } from "../shared/services/https/secure.fetch";
+import { closeCaseOpen, OpenCanvas } from "./canvas";
 import { app } from "./conf";
 
 export function L(e: Event, el: HTMLAnchorElement) {
@@ -24,12 +25,13 @@ const URL_MAST = new URL(location.href);
 URL_MAST.searchParams.set("hl", app[0])
 allEventForServerSizeRender.fa = (e: Event) => {
     const form = refServerSizeRenderElement.fe as unknown as HTMLFormElement;
+    if (!form.querySelector("input")?.value.trim()) return e.preventDefault();
     const params = new URLSearchParams();
 
     new FormData(form).forEach((value, key) => params.append(key, String(value)));
 
     const url = `${form.action}?${params.toString()}`;
-    "/search" !== location.pathname && window.history.pushState({ url }, document.title, url);
+    ("/search" !== location.search || location.search !== location.search) && window.history.pushState({ url }, document.title, url);
     e.preventDefault()
     update();
 }
@@ -47,6 +49,7 @@ const update = (sk?: boolean) => {
         for (const element of next) {
             element.toggleAttribute("selected", location.pathname == element.pathname);
         }
+
         return
     }
     abort = window.AbortController && new AbortController;
@@ -62,8 +65,11 @@ const update = (sk?: boolean) => {
     requestXmlSecure._xml.responseType = "text"
     document.body.toggleAttribute("loading", true)
     querySelector<HTMLElement>(":focus")?.blur?.()
+    const data = new URLSearchParams(location.search);
+    data.set("t", app[1][0])
+    data.set("p", app[1][1])
 
-    requestXmlSecure._send(`t=${app[1].join("&p=")}`, (data) => {
+    requestXmlSecure._send(data.toString(), (data) => {
 
 
         document.body.toggleAttribute("loading", false)
@@ -139,6 +145,35 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
                     click: L
                 }
             ))
+
+        } else if (element[0] == 4) {
+            el.appendChild(createElement("a", {
+                href: element[2],
+                className: "SearchUser"
+            }, [
+                createElement("div", {
+                    className: "SearchUserImg"
+
+                }, [
+                    createElement("img", {
+                        src: element[1]
+                    }),
+                ]),
+                createElement("div", {
+
+                }, [
+                    createElement("h3", {
+                        textContent: element[4] || ""
+                    }),
+                    createElement("span", {
+                        textContent: element[5] || ""
+                    }),
+                ])
+            ],
+                {
+                    click: L
+                }
+            ))
         }
     }
 }
@@ -158,6 +193,7 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
             easing: "ease-in"
 
         }).finished
+        el.dispatchEvent(new Event("reset"))
     } catch (error) {
 
     }
@@ -175,32 +211,33 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
         element.toggleAttribute("selected", location.pathname == element.pathname);
     }
 
+    if (location.pathname == "/create") {
+        OpenCanvas()
+    } else closeCaseOpen()
 
-    if (data[1]) {
-        el.appendChild(createElement("div", {
-            className: "UiHeaderProto"
-        },
-            [
-                createElement("i", { textContent: data[1][2] }),
-                createElement("h2", { textContent: data[1][0] }),
-                createElement("span", { textContent: data[1][1] }),
-                createElement("div", { className: "ActionRow" }, data[1][3]?.map(e => createElement("a", { href: e[0], textContent: e[1] }))),
-            ]
-        ))
-    }
+
     if (data[3]) {
         el.appendChild(createElement("div", {
             className: "UiHeaderUser"
         },
             [
                 createElement("div", {
-                    className: "RowUser"
+                    className: "RowUser" + (data[3][0][4] ? " BigRow" : ""),
                 },
                     [
-                        createElement("img", {
-                            src: data[3][0][0],
-                            alt: data[3][0][1]
-                        }),
+                        createElement("a", {
+                            className: "profile" + (data[3][0][4] ? " Big" : ""),
+                            ...(data[3][0][2] ? { href: data[3][0][2] } : {})
+                        }, [
+
+                            createElement("img", {
+                                src: data[3][0][0],
+                                alt: data[3][0][1]
+                            }),
+                        ],
+                            {
+                                click: L
+                            }),
                         createElement("div",
                             {},
                             [
@@ -234,19 +271,35 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                 ),
                 createElement("div",
                     { className: "x0001" },
-                    data[3][3]?.map(e => createElement("a", { href: e[1] }, [
-                        createElement("i", { textContent: e[2] || "" }),
-                        createElement("span", { textContent: e[0] }),
-                    ],
-                        {
-                            click: L
-                        }
-                    ))
+                    data[3][3]?.map(e => {
+
+                        const T = createElement("a", { href: e[1] }, [
+                            createElement("i", { textContent: e[2] || "" }),
+                            createElement("span", { textContent: e[0] }),
+                        ],
+                            {
+                                click: L
+                            }
+                        )
+                        T.toggleAttribute("selected", location.pathname === T.pathname)
+                        return T
+                    })
                 )
             ]
         ))
     }
-
+    if (data[1]) {
+        el.appendChild(createElement("div", {
+            className: "UiHeaderProto"
+        },
+            [
+                createElement("i", { textContent: data[1][2] }),
+                createElement("h2", { textContent: data[1][0] }),
+                createElement("span", { textContent: data[1][1] }),
+                createElement("div", { className: "ActionRow" }, data[1][3]?.map(e => createElement("a", { href: e[0], textContent: e[1] }))),
+            ]
+        ))
+    }
     if (data[4]) {
         for (const element of data[4]) {
             if (element[0] === 0) {
@@ -265,7 +318,26 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
         }
     }
     if (data[5]) {
-        el.appendChild(createElement("div", {
+        let left = createElement("div", {
+            className: "Left"
+        },
+            [
+                createElement("div", {
+                    className: "Scroll"
+                },
+                    data[5][1].map(e => createElement("div", {
+
+                    },
+                        [
+                            createElement("img", {
+                                srcset: e[1].map(o => o[1] + " " + o[2] * .9 + "w").join(",")
+                            })
+                        ]
+                    ))
+                )
+            ]
+        )
+        const O = el.appendChild(createElement("div", {
 
         },
             [
@@ -273,25 +345,7 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                     className: "Content"
                 },
                     [
-                        createElement("div", {
-                            className: "Left"
-                        },
-                            [
-                                createElement("div", {
-                                    className: "Scroll"
-                                },
-                                    data[5][1].map(e => createElement("div", {
-
-                                    },
-                                        [
-                                            createElement("img", {
-                                                srcset: e[1].map(o => o[1] + " " + o[2] * .9 + "w").join(",")
-                                            })
-                                        ]
-                                    ))
-                                )
-                            ]
-                        ),
+                        left,
                         createElement("div", {
                             className: "Right"
                         },
@@ -324,9 +378,39 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                 )
             ],
             {
-                click: e => is && window.history.back()
+                click: e => is || window.history.back()
             }
         ))
+        const aspect = 3 / 4;
+        const WIDTH_SIDE = 400;
+
+        const fn = listen(window, "resize", () => {
+            if (window.innerWidth < 600) {
+                el.toggleAttribute("column", true)
+                Object.assign(left.style, {
+                    width: `${window.innerWidth}px`,
+                    height: `${window.innerWidth / aspect}px`,
+                });
+                return
+            }
+            el.toggleAttribute("column", false)
+            const availableWidth = window.innerWidth - WIDTH_SIDE - 32;
+            const H = Math.min(
+                window.innerHeight - 32,
+                availableWidth / aspect
+            );
+
+            Object.assign(left.style, {
+                width: `${H * aspect}px`,
+                height: `${H}px`,
+                marginInline: "auto",
+            });
+        });
+
+        listen(el, "reset", () => {
+            unlisten(window, "resize", fn)
+        }, undefined, true)
+        listen(el, "rendered", fn, undefined, true)
 
     }
 
@@ -345,8 +429,10 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
     ], undefined, el as HTMLDivElement)
 
     parent.appendChild(el)
-
+    if (location.pathname == "/create") return
     try {
+        el.dispatchEvent(new Event("rendered"))
+
         el?.getAnimations()[0]?.cancel()
         await el?.animate([
             { transform: !data[5] || is ? "translateY(-16px)" : "scale(1.1)", opacity: "0" },

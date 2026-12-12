@@ -4,7 +4,7 @@ import { createElement } from "../document/create";
 
 const isMob = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
-export function registerOnClick(e: HTMLElement) {
+export function registerOnClick(e: HTMLElement, OrPath: string) {
     let el: HTMLIFrameElement
 
     const toggleHidden = (is: boolean) => {
@@ -19,8 +19,9 @@ export function registerOnClick(e: HTMLElement) {
 
     const createOrGet = () => {
         if (!el) {
-            const url = new URL("/widget/menu", location.origin)
+            const url = new URL( OrPath)
             url.searchParams.set("hl", app[0] || "en")
+            url.searchParams.set("origin", location.origin)
             el = createElement("iframe", {
                 src: url.href
             })
@@ -55,7 +56,7 @@ export function registerOnClick(e: HTMLElement) {
             el.style.position = "fixed"
             el.style.visibility = "hidden"
             el.style.zIndex = "9999913299"
-            el.style.borderRadius = isMob ? "0px": ""
+            el.style.borderRadius = isMob ? "0px": "24px"
             document.body.appendChild(el)
         }
         const { top, width, left, height } = e.getBoundingClientRect();

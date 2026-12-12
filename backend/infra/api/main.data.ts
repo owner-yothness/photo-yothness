@@ -3,11 +3,14 @@ import { DataPageRenderApplication } from "../../types";
 import { getDatabase } from "../../databases/sql";
 import { AUTH_HOST } from "../../constants";
 import { Auth$getDataLoginData } from "./auth";
+import Lang from "../../internationalization/language.json"
+import { userInfo } from "os";
+
 
 
 function Look(data: DataPageRenderApplication[2]) {
     for (let index = 0; index < (data?.length || 0); index++) {
-        data![index][1] = `https://beta-storage.vercel.app/${data![index][1]}=s300-c0xff0f0f0f-no-rj`
+        data![index][1] = `https://beta-storage.vercel.app/${data![index][1]}=s600-c0xff0f0f0f-no-rj`
         data![index][2] = `/post/${data![index][2]}`
     }
     return data;
@@ -25,11 +28,12 @@ export async function PageHenadleData(
     hl: string,
     clientName: 0 | 1 | 2 | 3,
     au: number,
-    L = Auth$getDataLoginData(ctx, au ?? 0)
-) {
+    L = Auth$getDataLoginData(ctx, au ?? 0),
+    searchParams?: URLSearchParams
+): Promise<[-11, string] | DataPageRenderApplication> {
     const DL = await L;
-    const data: DataPageRenderApplication = ["", null, null, null, null, null, "", [""]]
-
+    const data: DataPageRenderApplication = ["", null, null, null, null, null, null, [""]]
+    const I18N = Lang[hl as "en"] || Lang.en;
 
     if (!DL && (
         path === "/feed/you" ||
@@ -40,19 +44,19 @@ export async function PageHenadleData(
         const U = new URL(ctx.req.url)
         U.pathname = path;
         data[1] = [
-            "Sign in to continue",
+            I18N["signin.title"],
             path === "/feed/follow"
-                ? "Log in to follow your favorite people and keep up with their latest posts."
-                : "Log in to view this profile and discover more about this person.",
+                ? I18N["signin.subtitle.follow"]
+                : I18N["sigin.subtitle"],
             path === "/feed/follow" ? "favorite" : "person",
             [
-                [`${AUTH_HOST}&hl=${hl}&continue=${encodeURIComponent(U.origin + "/handle_login?next=" + encodeURIComponent(U.href))}`, "Sign In"]
+                [`${AUTH_HOST}&hl=${hl}&continue=${encodeURIComponent(U.origin + "/handle_login?next=" + encodeURIComponent(U.href))}`, I18N["u/signin"]]
             ]
         ]
     } else if (path == "/") {
         data[4] = [
-            [0, "Start uploading or discovering", "h1"],
-            [0, "Upload or search for the content/person you like.", "oen"]
+            [0, I18N["home.title"], "h1"],
+            [0, I18N["home.subtitle"], "oen"]
         ]
     } else if (path == "/feed") {
         const sqData = await getDatabase()`
@@ -68,6 +72,24 @@ export async function PageHenadleData(
         )`
         data[2] = sqData as any;
     } else if (path == "/feed/follow") {
+        data[2] = (await getDatabase()`select json_agg(json_build_array(0, b)) as _ FROM (
+        
+        select 'https://beta-storage.vercel.app/' || p.storage_id || '=s300-c0xff0f0f0f-no-rj' as b from photography.photo p
+        join photography.profile_subscription s on s.profile_id = p.id
+        join photography.profile u on s.subscriber_id = u.id where u.owner_id = ${DL!.user_id}
+        
+        )`)[0]._
+
+        if (!data[2]?.length) {
+            data[1] = [
+                I18N["feed.none"],
+                I18N["feed.none/desc"],
+                "dynamic_feed",
+                [
+                    ["/newless", "Newless"]
+                ]
+            ]
+        }
 
     } else if (path == "/feed/you") {
         const [USER_DATA_INTO] = await getDatabase()`
@@ -88,22 +110,23 @@ export async function PageHenadleData(
             )AS content from acc.users u left join photography.profile p on p.owner_id = u.id where u.id = ${DL!.user_id}`;
         data[3] = [
             [
-                `https://beta-storage.vercel.app/${USER_DATA_INTO.storage_id || USER_DATA_INTO.user_storage_id}=s84-c0xff0f0f0f-no-rj`, ""
+                `https://beta-storage.vercel.app/${USER_DATA_INTO.storage_id || USER_DATA_INTO.user_storage_id}=s148-c0xff0f0f0f-no-rj`, "",
+                USER_DATA_INTO.handle ? "/@" + USER_DATA_INTO.handle : undefined, true, true
             ],
             [USER_DATA_INTO.name || USER_DATA_INTO.uname, USER_DATA_INTO.handle ? [["@" + USER_DATA_INTO.handle]] : []],
             [
                 ["See your profile", "B", "person", null, [0, "/@" + USER_DATA_INTO.handle]],
                 ["Edit profile", "B", "edit", null, [0, "/studio/edit"]],
-                ["Manager your account", "B", "edit", null, [0, "https://yothness.vercel.app/account?au=" + au]],
+                ["Manager your account", "B", "edit", null, [0, "https://yothness.vercel.app/accounts?au=" + au + "&hl=" + hl]],
             ]
         ]
 
         data[2] = USER_DATA_INTO.content || []
         for (const element of data[2]!) {
-            element[1] = element[1] 
+            element[1] = element[1]
         }
-    } else if (path == "/") {
-
+    } else if (path == "/create") {
+        data[6]
     } else if (path.startsWith("/post/")) {
         path = path.slice(6);
 
@@ -128,12 +151,37 @@ export async function PageHenadleData(
         } else {
 
         }
+    } else if (path == "/search") {
+        const query = searchParams?.get("q")
+        if (!query && !query?.trim()) {
+            return [-11, "/"]
+        }
+        const [E] = await getDatabase()`
+        select json_agg(json_build_array(type, prof, href, 0, name, handle)) as _
+        from (
+            select 4 as type, name, 'https://beta-storage.vercel.app/' || storage_id || '=s128-c0xff0f0f0f-no-rj' as prof, ('/@' || handle) as href, ('@' || handle) as handle from photography.profile
+            union all
+            select 1, description as name, 'https://beta-storage.vercel.app/' || storage_id || '=s400-c0xff0f0f0f-no-rj', '/post/' || id, '' from photography.photo
+        ) WHERE (name || ' ' || href || ' ' || handle) ILIKE '%' || ${query} || '%' limit 32 `
+        data[2] = E?._ || []
+
+        data[7][0] = `${query}`
+
+        if (data[2]!.length === 0) {
+            data[1] = [
+                I18N["search.not-found"],
+                I18N["search.not-found/desc"],
+                "search_off",
+                [["/", I18N["u/return_to_home"]]]
+            ]
+        }
+
     } else if (path == "/about") {
-        data[7][0] = "Abont Yothness Photo"
+        data[7][0] = I18N["about.title"]
         data[4] = [
             [1, "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fca5a5'/%3E%3Cstop offset='100%25' stop-color='%23f472b6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='500' height='100' rx='0' fill='%23fff1f2'/%3E%3Crect x='220' y='20' width='60' height='60' rx='16' fill='url(%23g)'/%3E%3C/svg%3E", "Light pink background with a small rounded square featuring a red-to-pink gradient in the center", "_a001"],
 
-            [0, "Yothness Photo — A Modern Space for Visual Expression", "h1"],
+            [0, "Yothness Photo, " + I18N["about.h1"], "h1"],
 
             [0, "Photography, Reimagined.", "h2"],
             [0, "Yothness Photo is a modern photography and visual discovery platform designed for creators, photographers, and people who appreciate the art of capturing moments. Inspired by platforms like VSCO, Yothness takes the experience further with a more refined, contemporary, and design-driven approach, creating a space where photography feels more personal, expressive, and immersive.", "p"],
@@ -197,6 +245,7 @@ export async function PageHenadleData(
         a.handle,
         a.cache_subscription,
         a.storage_id,
+        a.owner_id,
         a.id,
         
             (
@@ -204,7 +253,7 @@ export async function PageHenadleData(
                     json_build_array(1, c.storage_id, c.id)
                 )
                 FROM photography.photo c
-                WHERE c.profile_id = a.id
+                WHERE c.profile_id = a.id and ${NEXT || "featured"} = 'featured'
             )AS content
     FROM photography.profile a
     WHERE
@@ -223,14 +272,30 @@ export async function PageHenadleData(
                     [userData.cache_subscription + "", "", "group"],
                     ["0" + "", "", "\ue413"],
                 ]],
-                [["Follow", "H", null, null, [1, ""], ["Followed", "B", null, null, [1, ""]]]],
+                [[I18N["u/follow"], "H", null, null, [1, ""], [I18N["u/followed"], "B", null, null, [1, ""]]]],
                 [
-                    ["Home", "/@" + userData.handle + ""],
-                    ["Rec", "/@" + userData.handle + "/s"],
+                    [I18N["u/home"], "/@" + userData.handle + ""],
+                    [I18N["u/collaborations"], "/@" + userData.handle + "/collabs"],
                 ]
             ]
-            data[2] = userData.content
-            Look(data[2])
+            data[2] = userData.content || []
+            if (data[2]!.length) {
+                Look(data[2])
+            } else {
+                data[1] = [
+                    "No content",
+                    "",
+                    "block",
+                    userData.owner_id === DL?.user_id ? [["/create", I18N["u/create"]]] : []
+                ]
+            }
+        } else {
+            data[1] = [
+                "User Don't",
+                "",
+                "person_off",
+                []
+            ]
         }
     }
     return data

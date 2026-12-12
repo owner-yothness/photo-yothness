@@ -14,24 +14,7 @@ export function createElement<K extends keyof HTMLElementTagNameMap>(tagName: K,
             tag.addEventListener(en, (e) => events[en](e, tag))
         }
     }
-
-    if (tagName === "a") {
-        const f = (tag as HTMLAnchorElement);
-        if ("/url" !== f.pathname && "/search" !== f.pathname) {
-            f.addEventListener("mouseover", () => {
-                createSpeculationrules({
-                    prerender: [{
-                        target_hint: f.target as "_self",
-                        urls: [f.href]
-                    }],
-                    prefetch: [{
-                        target_hint: f.target as "_self",
-                        urls: [f.href]
-                    }]
-                })
-            })
-        }
-    } else if (tagName === "img") {
+    if (tagName === "img") {
         const f = (tag as HTMLImageElement);
         if (!f.complete) {
             f.style.opacity = "0"

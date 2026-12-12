@@ -9,7 +9,6 @@ import KEYBOARD from "../internationalization/keyboard.json";
 
 import { isDev } from "../constants";
 
-import { PageHenadleWidget } from "../pages/_handles/widget";
 import { createRealtimeToken, PageHenadle, validRealtimeToken } from "../pages/_handles/main";
 
 import { FF } from "../req";
@@ -32,7 +31,7 @@ isDev && Application.use("/s/*", require("@hono/node-server/serve-static").serve
 
 
 Application.get("/handle_login", async c => {
-    
+
     const { next, code, passive } = c.req.query();
     const [D] = await getDatabase()`DELETE FROM acc.login_code WHERE code = ${code} RETURNING cookies;`
     D && await Auth$setDataLoginDataByCookie(c, D.cookies)
@@ -50,7 +49,8 @@ Application.post("/_/Run/Application", async (c) => {
     try {
         const { path, hl, cl, authuser = "0" } = c.req.query()
         if (!path || !cl) return c.newResponse(null, 401)
-        const DATA = await PageHenadleData(c, path, hl || "en", +cl as 1, +authuser)
+        const data = new URLSearchParams(await c.req.text())
+        const DATA = await PageHenadleData(c, path, hl || "en", +cl as 1, +authuser, undefined, data)
 
         return c.body(`)}]',${JSON.stringify(JSON.stringify(DATA))},[["a",-1]]`, { headers: { "Content-Type": "application/json" } })
     } catch (error) {

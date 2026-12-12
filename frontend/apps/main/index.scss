@@ -1,7 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200');
 
-
+html {
+    overflow-y: scroll;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: #0000;
+}
 
 body[loading] {
     &::before {
@@ -55,7 +59,7 @@ body[loading] {
 
     .UiHeaderUser,
     .UiGrid {
-        max-width: 1200px;
+        max-width: 1024px;
     }
 
     .PostContent {
@@ -63,11 +67,11 @@ body[loading] {
     }
 }
 
-@media (min-width: 1800px) {
+@media (min-width: 1600px) {
 
     .UiHeaderUser,
     .UiGrid {
-        max-width: 1800px;
+        max-width: 1600px !important;
     }
 
     .PostContent {
@@ -186,6 +190,8 @@ body[loading] {
         margin-top: 12px;
         border-radius: 32px;
         display: flex;
+        font: inherit;
+        font-size: 12px;
         background-color: #8881;
         border: none;
         font-family: Roboto, sans-serif;
@@ -251,9 +257,31 @@ body[loading] {
     align-items: start;
 
     img {
+        width: 100%;
+    }
+
+    &.BigRow {
+        align-items: center;
+    }
+
+    .profile {
+        overflow: hidden;
         border-radius: 71px;
+        min-width: 71px;
         width: 71px;
         height: 71px;
+
+        &.Big {
+            min-width: 128px;
+            width: 128px;
+            height: 128px;
+
+            @media (max-width: 900px) {
+                min-width: 78px;
+                width: 78px;
+                height: 78px;
+            }
+        }
     }
 
     span {
@@ -270,6 +298,13 @@ body[loading] {
         >div {
             display: flex;
             align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        a {
+            gap: 6px;
+
         }
 
         font-weight: 500;
@@ -283,6 +318,7 @@ body[loading] {
 html {
     background-color: #fff;
     color: #0f0f0f;
+    scrollbar-color: #0002 #0000;
 
     .UiGuide a[selected],
     .UiHeader form {
@@ -293,7 +329,7 @@ html {
         background-color: #eee;
     }
 
-    
+
 
     .StyleButtonH {
         background-color: #000;
@@ -306,9 +342,14 @@ html {
     }
 
     --app-bg-color: #eee;
+    --UiGuideBgMobile: #fff8;
 
     @media (prefers-color-scheme: dark) {
+        --UiGuideBgMobile: linear-gradient(-45deg, #271e1e99, #291e1c88);
+        scrollbar-color: #fff2 #2a1d1b;
         --app-bg-color: #222;
+        background: linear-gradient(-45deg, #2a1d1b, #222023);
+        ;
 
         .PostPage>.Content {
             background-color: #222;
@@ -325,10 +366,11 @@ html {
         }
 
         [role=main] {
-            background-color: #0f0f0f;
+            //   background-color: #0f0f0f;
+            background-color: #0000;
         }
 
-        background-color: #141414;
+        background-color: linear;
         color: #eee;
 
         .UiGuide a[selected],
@@ -393,7 +435,8 @@ i {
         'wght' 400,
         'GRAD' 0,
         'opsz' 24;
-
+    user-select: none;
+    pointer-events: none;
 
 }
 
@@ -451,18 +494,28 @@ body[path="/about"] [role=main] {
 
 
 
-
+[column]>div>.Content {
+    flex-direction: column;
+    border-radius: 0 !important;
+}
 
 .x0001 {
-    border-bottom: 1px #8884 solid;
     display: flex;
+    border-bottom: 1px #8882 solid;
 
     a {
+        
+        &:hover {
+            border-bottom-color: #8882;
+        }
+        
+        border-bottom: 2px #0000 solid;
         font-weight: 600;
         padding: 8px 12px;
         opacity: .6;
-
+        
         &[selected] {
+            border-bottom-color: #888;
             opacity: 1;
         }
     }
@@ -476,7 +529,7 @@ i:empty {
     border-radius: 0;
     z-index: 100;
 
-    &:not(.MM) {
+    &:not(.MM):not([column]) {
         width: 100%;
         background: rgba(0, 0, 0, 0.6) !important;
         margin: 0;
@@ -485,7 +538,7 @@ i:empty {
         width: 100%;
     }
 
-    &.MM {
+    &.MM:not([column]) {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -544,7 +597,6 @@ i:empty {
 
 .UIGridRow {
     position: relative;
-    border-top: 1px #8882 solid;
     width: 100%;
 
     &:not([left-scroll]) .UIGridRowBL {
@@ -648,8 +700,10 @@ body[path="/"] [role=main] {
 
 .use {
     padding: 0;
+    min-width: 34px;
     width: 34px;
     overflow: hidden;
+    color: #fff;
 
     height: 34px;
     background: #0000;
@@ -666,5 +720,114 @@ body[path="/"] [role=main] {
     img {
         object-fit: cover;
         width: 100%;
+    }
+}
+
+@media (max-width: 600px) {
+    body[path="/"] [role=main] {
+        max-width: initial;
+        border: none;
+    }
+
+    [role=main] {
+        margin-left: 0 !important;
+    }
+
+    .UiGuide {
+        z-index: 24;
+        left: 16px;
+
+        top: initial;
+        right: 18px;
+        border-radius: 48px;
+        bottom: 16px;
+        flex-direction: row;
+        width: inherit;
+        margin-bottom: env(safe-area-inset-bottom);
+        margin-left: env(safe-area-inset-left);
+        margin-right: env(safe-area-inset-right);
+        background: var(--UiGuideBgMobile);
+
+        box-shadow: -.4px -1px #0006 inset, .4px 1px #fff2 inset;
+        backdrop-filter: blur(16px) saturate(180%);
+
+        @supports (-apple-visual-effect: -apple-system-glass-material) {
+            -apple-visual-effect: -apple-system-glass-material;
+            background: transparent;
+            backdrop-filter: none;
+            border: none;
+            box-shadow: none;
+        }
+
+        span {
+            line-height: 20px;
+            font-size: 12px;
+        }
+
+        i {
+            margin-bottom: 0 !important;
+        }
+
+        a {
+            &:not([selected]) {
+                opacity: .8;
+                font-weight: 500;
+            }
+
+            font-weight: 400;
+
+            flex: 1;
+            margin: 0;
+            display: flex;
+            border-radius: 32px;
+            align-items: center;
+            flex-direction: column;
+        }
+    }
+}
+
+
+
+
+/// SEARCH Page
+body[path="/search"] .UiGrid {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.SearchUser {
+    display: flex;
+    align-items: center;
+    width: 100%;
+
+    h3 {
+        font-size: 28px;
+        margin: 0;
+    }
+
+    span {
+        opacity: .8;
+    }
+
+    img {
+        width: 128px;
+        min-width: 128px;
+        width: 128px;
+        border-radius: 128px;
+
+        @media (max-width: 600px) {
+
+            width: 64px;
+            min-width: 64px;
+            width: 64px;
+        }
+    }
+
+    &Img {
+        padding: 12px 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 50%;
     }
 }

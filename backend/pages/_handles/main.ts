@@ -1,11 +1,12 @@
 import { Context } from "hono"
 import { createHash, randomBytes } from "node:crypto";
-import { AUTH_HOST, IMAGE_FAVICON_MAIN, STATIC_PATH } from "../../constants";
+import { AUTH_HOST, IMAGE_FAVICON_MAIN, STATIC_PATH, USER_DATA_UAA } from "../../constants";
 import Lang from "../../internationalization/language.json"
 import version from "../../../out.json";
 import escapeHTML from "escape-html";
 import { PageHenadleData } from "../../infra/api/main.data";
 import { Auth$getDataLoginData } from "../../infra/api/auth";
+import { URLSearchParams } from "node:url";
 
 const LANG_LIST = Object.keys(Lang);
 
@@ -40,14 +41,15 @@ export async function PageHenadle(c: Context) {
     const clientName: 0 | 1 | 2 | 3 = 1;
     const L = Auth$getDataLoginData(c, +au)
 
-    const data = await PageHenadleData(c, c.req.path, HL, clientName, +au, L)
+    const data = await PageHenadleData(c, c.req.path, HL, clientName, +au, L, url.searchParams)
+    if (data[0] === -11) return c.redirect(data[1])
     const userData = await L
 
     let title = (data[7][0] ? data[7][0] + " - " : "") + "Yothness"
-    let body = `<header class="UiHeader"><a jsnav href="/" class="lmg"><span>Yothness</span> Photo</a><form action="/search" jsaction="submit:fa" jsref="fe"><input autocomplete="off" autocorrect="off" placeholder="${I18N["u/search"]}" name="q"><button aria-label="${I18N["u/search"]}"><i>search</i></button></form>${userData? `<button class="use"><img src="https://beta-storage.vercel.app/${userData.data?.profile}=s64-c-k-c0x00ffffff-no-rj"></button>`:""}</header><div class="UiGuide">` +
-        `<a jsnav href="/"><i>home</i><span>Home</span></a>` +
+    let body = `<header class="UiHeader"><a jsnav href="/" class="lmg"><span>Yothness</span> Photo</a><form action="/search" jsaction="submit:fa" jsref="fe"><input autocomplete="off" autocorrect="off" placeholder="${I18N["u/search"]}" name="q"><button aria-label="${I18N["u/search"]}"><i>search</i></button></form>${userData? `<button class="use" jsmenu="${USER_DATA_UAA}"><img src="https://beta-storage.vercel.app/${userData.data?.profile}=s64-c-k-c0x00ffffff-no-rj"></button>`:`<button class="use" jsmenu="${USER_DATA_UAA}"><i>settings</i></button>`}</header><div class="UiGuide">` +
+        `<a jsnav href="/" aria-label="${I18N["u/home"]}"><i>home</i><span>${I18N["u/home"]}</span></a>` +
         `<a jsnav href="/feed"><i>explore</i><span>Feed</span></a>` +
-        `<a jsnav href="/create"><i>add</i><span>Create</span></a>` +
+        `<a jsnav href="/create" aria-label="${I18N["u/create"]}"><i>add</i><span>${I18N["u/create"]}</span></a>` +
         `<a jsnav href="/feed/follow"><i>favorite</i><span>Follow</span></a>` +
         `<a jsnav href="/feed/you"><i>person</i><span>You</span></a>` +
 
