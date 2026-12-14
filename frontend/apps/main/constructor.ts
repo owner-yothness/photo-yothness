@@ -3,9 +3,9 @@ import { createElement } from "../shared/scripts/utils/document/create";
 import { querySelector, querySelectorAll } from "../shared/scripts/utils/document/selector";
 import { listen, unlisten } from "../shared/scripts/utils/events/simple";
 import { allEventForServerSizeRender, InicializeServerSizeRenderElement, refServerSizeRenderElement } from "../shared/scripts/utils/ssr/resolve";
-import { RequestXmlSecure } from "../shared/services/https/secure.fetch";
 import { closeCaseOpen, OpenCanvas } from "./canvas";
-import { app } from "./conf";
+import { app, CreateRequest, URL_MAST } from "./conf";
+import { RenderModel } from "./model";
 
 export function L(e: Event, el: HTMLAnchorElement) {
     if (location.origin !== el.origin) return;
@@ -14,6 +14,26 @@ export function L(e: Event, el: HTMLAnchorElement) {
     update();
 }
 
+let trackings: string[] = []
+function pushTracking(data: string, force = Math.random() > .7) {
+    trackings.push(data)
+    force && sendDataTracking()
+}
+
+async function sendDataTracking() {
+    if (trackings.length) {
+        const clone = new URL(URL_MAST.href)
+        clone.searchParams.set("tk", "1")
+        for (const U of trackings) {
+           
+            CreateRequest(clone.href, { _signal: abort && abort.signal })._send(JSON.stringify([0x24, U]))
+        }
+        trackings = []
+    }
+}
+
+listen(window, "pagehide", sendDataTracking)
+
 
 
 
@@ -21,7 +41,6 @@ export function L(e: Event, el: HTMLAnchorElement) {
 const next = [...querySelectorAll<HTMLAnchorElement>("a")].filter(a => a.origin == location.origin);
 
 InicializeServerSizeRenderElement()
-const URL_MAST = new URL(location.href);
 URL_MAST.searchParams.set("hl", app[0])
 allEventForServerSizeRender.fa = (e: Event) => {
     const form = refServerSizeRenderElement.fe as unknown as HTMLFormElement;
@@ -55,14 +74,7 @@ const update = (sk?: boolean) => {
     abort = window.AbortController && new AbortController;
     URL_MAST.searchParams.set("cl", "1")
     URL_MAST.searchParams.set("path", location.pathname)
-    const requestXmlSecure = new RequestXmlSecure(URL_MAST.href, {
-        _credentials: "include",
-        _headers: [],
-        _method: "POST",
-        _signal: abort && abort.signal,
-        _cache: "no-store"
-    })
-    requestXmlSecure._xml.responseType = "text"
+    const requestXmlSecure = CreateRequest(URL_MAST.href, { _signal: abort && abort.signal })
     document.body.toggleAttribute("loading", true)
     querySelector<HTMLElement>(":focus")?.blur?.()
     const data = new URLSearchParams(location.search);
@@ -119,7 +131,7 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
             const E = createElement("div", {
                 className: "UIGridRow"
             }, [
-                createElement("a", { className: "title", href: element[3], textContent: element[1] }, [], { click: L }),
+                createElement("a", { className: "title", textContent: element[1], ...(element[3] ? { href: element[3] } : {}) }, [], { click: L }),
                 elC
             ], {
                 scroll: scrollFn,
@@ -146,6 +158,46 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
                 }
             ))
 
+        } else if (element[0] == 3) {
+            let D = "888888";
+            if (element[4]) {
+                D = Number(element[4] || 0x888888).toString(16);
+                while (D && D.length < 6) {
+                    D = "0" + D
+                }
+            }
+            el.appendChild(createElement("a", {
+                href: element[2],
+                className: "Album"
+            }, [
+                createElement("div", {
+                    className: "Image"
+
+                }, [
+                    createElement("div", { className: "bg-1" }),
+                    createElement("div", { className: "bg-0" }),
+                    createElement("div", { className: "count" },
+                        [
+                            createElement("i", { textContent: "image" }),
+                            document.createTextNode(String(element[5] || "0"))
+                        ]
+                    ),
+                    createElement("img", {
+                        src: element[1]
+                    }),
+                ]),
+                createElement("div", {
+
+                }, [
+                    createElement("h3", {
+                        textContent: element[3] || ""
+                    })
+                ])
+            ],
+                {
+                    click: L
+                }
+            )).style.setProperty("--color", "#" + D)
         } else if (element[0] == 4) {
             el.appendChild(createElement("a", {
                 href: element[2],
@@ -157,7 +209,9 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
                 }, [
                     createElement("img", {
                         src: element[1]
-                    }),
+                    },
+
+                    ),
                 ]),
                 createElement("div", {
 
@@ -178,13 +232,24 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
     }
 }
 
+
+
+
+
+let model: HTMLDivElement = null!;
+
 export async function Render(el: HTMLElement, data: DataPageRenderApplication | null) {
     const is = el.hasAttribute("ssr");
     el.removeAttribute("ssr");
 
+
+
+
     try {
-        is || el?.getAnimations()[0]?.cancel()
-        is || await el?.animate([
+        const X = model || el;
+        sendDataTracking()
+        is || X?.getAnimations()[0]?.cancel()
+        is || await X?.animate([
             { transform: "translateY(0)" },
             { transform: "translateY(16px)", opacity: "0" },
         ], {
@@ -193,9 +258,10 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
             easing: "ease-in"
 
         }).finished
+        model?.remove()
         el.dispatchEvent(new Event("reset"))
     } catch (error) {
-
+        model?.remove()
     }
     while (el.firstChild) {
         el.firstChild.remove()
@@ -215,7 +281,60 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
         OpenCanvas()
     } else closeCaseOpen()
 
+    if (data[9]) {
+        model = RenderModel(document.body as HTMLDivElement, data[9]).lastElementChild as HTMLDivElement
+        try {
 
+            model.animate?.(
+                [
+                    { transform: "scale(1.2)", opacity: 0 },
+                    { transform: "scale(1)", opacity: 1 }
+                ],
+                {
+                    duration: 300,
+                    easing: "ease-out"
+                }
+            )
+        } catch (error) {
+
+        }
+    }
+    if (data[8]) {
+        const paddingEl = createElement("div")
+        const Bg = createElement("div", { className: "Bg" })
+        const el2 = data[8][2] ? createElement("a", {
+            href: data[8][2][0],
+
+            className: "Top"
+        },
+            [
+                paddingEl,
+                createElement("img", {
+                    src: data[8][2][1]
+                })
+            ]) : paddingEl
+        el.appendChild(createElement("div", {
+            className: "UiHeaderAlbum"
+        },
+            [
+                el2,
+                createElement("div", {}, [
+                    createElement("h1", { textContent: data[8][0] }),
+                ]),
+                Bg
+            ]
+        ))
+        if (data[8][2]) {
+            paddingEl.style.paddingBottom = ((1 / data[8][2][2]) * 100) + "%"
+            Bg.style.backgroundImage = `url(${data[8][2][1]})`
+        } else {
+            Bg.style.backgroundColor = "#000"
+            Bg.style.webkitFilter =
+                Bg.style.filter
+                = "none"
+        }
+
+    }
     if (data[3]) {
         el.appendChild(createElement("div", {
             className: "UiHeaderUser"
@@ -331,7 +450,21 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                         [
                             createElement("img", {
                                 srcset: e[1].map(o => o[1] + " " + o[2] * .9 + "w").join(",")
-                            })
+                            }, [],
+                                {
+                                    load: (e: Event) => {
+                                        if (!data[5]![5]) return
+                                        let timeId: number = null!
+                                        const remove = () => {
+                                            clearTimeout(timeId)
+                                        }
+                                        listen(el, "reset", remove)
+                                        timeId = setTimeout(() => {
+                                            remove()
+                                            pushTracking(data[5]![5]!, is)
+                                        }, 2000)
+                                    }
+                                })
                         ]
                     ))
                 )
@@ -423,7 +556,7 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
 
     createElement("div", {
         role: "main",
-        className: data[5] ? (!is ? "PostPage" : "PostPage MM") : ""
+        className: data[8] ? "Row" : (data[5] ? (!is ? "PostPage" : "PostPage MM") : "")
     }, [
 
     ], undefined, el as HTMLDivElement)

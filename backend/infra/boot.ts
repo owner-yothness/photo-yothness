@@ -17,9 +17,9 @@ import { getDatabase } from "../databases/sql";
 import { ContinuationDynamic } from "./protobuf/_types";
 import { PageErr } from "./err.page";
 import { PageHenadleData } from "./api/main.data";
-import { randomBytes } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import { read } from "fs";
-import { Auth$setDataLoginDataByCookie } from "./api/auth";
+import { Auth$getDataLoginData, Auth$setDataLoginDataByCookie } from "./api/auth";
 
 
 
@@ -44,10 +44,62 @@ Application.get("/handle_login", async c => {
     } else {
         return c.redirect(next)
     }
+
 })
+const ONE_DAY = 7 * 24 * 60 * 60 * 1000;
 Application.post("/_/Run/Application", async (c) => {
     try {
-        const { path, hl, cl, authuser = "0" } = c.req.query()
+        const { path, hl, cl, authuser = "0", tk } = c.req.query()
+
+        if (tk === "1") {
+            let Prom: null | Promise<any> = null;
+            let [P, D] = await c.req.json()
+            D = JSON.parse(D)
+            if (D[0] && D[1] && createHash("sha256").update(`${D[0]}\n${process.env.PASS}`).digest("base64url") === D[1]) {
+                const data = new URLSearchParams(D[0])
+                if (P === 36 && (+data.get("t")! - Date.now()) < ONE_DAY) { // traking
+                    Prom = getDatabase()`INSERT INTO photography.view_history_photo (user_id, post_id, view_count) VALUES (${data.get("v")}, ${data.get("p")}, 1) ON CONFLICT (user_id, post_id) DO UPDATE SET view_count = photography.view_history_photo.view_count + 1`
+                }
+
+                try {
+                    Prom && c.executionCtx.waitUntil(Prom)
+                } catch {
+                    Prom && await Prom
+                }
+
+                return c.newResponse(null, 204)
+            }
+            return c.newResponse(null, 401)
+        } else if (tk === "8") {
+            let [P, D, N] = await c.req.json()
+            /// CREATE PROFILE
+            if (P == 0x12) {
+                N.n = N.n.replace(/^ | $/g).replaceAll("\xa0", "")
+                N.h = N.h.replace(/^ | $/g).replaceAll("\xa0", "").replaceAll("@", "")
+                if (N.n.length > 64 || N.n.length < 2) return c.newResponse(null, 401)
+                if (N.h.length > 32 || N.h.length < 2 || !/^[A-Za-z\.\_\-0-9]+$/.test(N.h)) return c.newResponse(null, 401)
+                const A = await Auth$getDataLoginData(c, +authuser)
+                await getDatabase()`
+  MERGE INTO photography.profile AS target
+  USING (
+    SELECT ${N.h} AS handle, id AS owner_id, ${N.n} AS name, profile AS storage_id
+    FROM acc.users
+    WHERE id = ${A?.user_id!}
+  ) AS source
+  ON target.owner_id = source.owner_id
+  WHEN MATCHED THEN
+    UPDATE SET 
+      name = source.name, 
+      handle = source.handle, 
+      hidden = false
+  WHEN NOT MATCHED THEN
+    INSERT (handle, owner_id, name, storage_id, hidden)
+    VALUES (source.handle, source.owner_id, source.name, source.storage_id, false)
+`;
+                return c.json(["/@" + N.h])
+            }
+
+        }
         if (!path || !cl) return c.newResponse(null, 401)
         const data = new URLSearchParams(await c.req.text())
         const DATA = await PageHenadleData(c, path, hl || "en", +cl as 1, +authuser, undefined, data)

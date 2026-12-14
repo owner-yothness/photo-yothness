@@ -7,6 +7,11 @@ html {
     -webkit-tap-highlight-color: #0000;
 }
 
+img {
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
 body[loading] {
     &::before {
         height: 2px;
@@ -47,7 +52,7 @@ body[loading] {
 }
 
 .PostContent {
-    width: calc(33.333333% - 8px);
+    width: calc(33.333333% - 16px);
 }
 
 .UiHeaderUser,
@@ -63,7 +68,7 @@ body[loading] {
     }
 
     .PostContent {
-        width: calc(25% - 8px);
+        width: calc(25% - 16px);
     }
 }
 
@@ -75,7 +80,7 @@ body[loading] {
     }
 
     .PostContent {
-        width: calc(20% - 8px);
+        width: calc(20% - 16px);
     }
 }
 
@@ -91,16 +96,66 @@ body[loading] {
     }
 }
 
+.Row {
+    display: flex;
+
+
+    .UiGrid,
+    .UiHeaderProto {
+        flex: 1;
+        overflow: auto;
+        height: 100%;
+        max-height: 100%;
+    }
+
+    .UiHeaderAlbum {
+        margin-bottom: 12px;
+    }
+
+    @media (max-width: 1024px) {
+        .UiGrid {
+            width: 100%;
+
+            .PostContent {
+                width: calc(50% - 16px);
+            }
+        }
+
+        .UiHeaderAlbum {
+            box-sizing: border-box;
+            width: initial;
+            flex: inherit;
+            align-items: center;
+            display: flex;
+
+            h1 {
+                margin: 0 12px;
+            }
+
+            .Top {
+                div {
+                    display: none;
+                }
+
+                width: 228px;
+                height: 228px;
+            }
+        }
+
+        flex-direction: column;
+    }
+}
+
 .Ui {
     &Grid {
         margin: 0 8px;
         display: flex;
         flex-wrap: wrap;
         margin: 0 auto;
-
     }
 
     &Header {
+        window-drag: move;
         height: 64px;
         display: flex;
         align-items: center;
@@ -114,6 +169,38 @@ body[loading] {
                 animation: AA linear both;
                 animation-timeline: scroll();
                 animation-range: entry 0 cover 96px;
+            }
+        }
+
+        &Album {
+            border-radius: 24px;
+            padding: 12px;
+            width: 400px;
+            overflow: hidden;
+            position: relative;
+
+            .Bg {
+                z-index: -1;
+                inset: 0;
+                position: absolute;
+                opacity: .4;
+                filter: blur(24px);
+                background-size: 100%;
+            }
+
+            .Top {
+                position: relative;
+
+                img {
+                    border-radius: 12px;
+                    position: absolute;
+                    inset: 0;
+                    width: 100%;
+                }
+            }
+
+            h1 {
+                margin: 12px 0;
             }
         }
 
@@ -228,8 +315,12 @@ body[loading] {
     }
 }
 
+.transition-load {
+    transition: 100ms opacity;
+}
+
 .PostContent {
-    margin: 4px;
+    margin: 8px;
     box-sizing: border-box;
     position: relative;
     background-color: #000;
@@ -413,6 +504,7 @@ html {
     min-height: calc(100vh - (64px + env(safe-area-inset-top) + env(safe-area-inset-bottom)));
     border-top-left-radius: 24px;
     margin-left: 64px;
+    will-change: transform;
 }
 
 
@@ -504,16 +596,16 @@ body[path="/about"] [role=main] {
     border-bottom: 1px #8882 solid;
 
     a {
-        
+
         &:hover {
             border-bottom-color: #8882;
         }
-        
+
         border-bottom: 2px #0000 solid;
         font-weight: 600;
         padding: 8px 12px;
         opacity: .6;
-        
+
         &[selected] {
             border-bottom-color: #888;
             opacity: 1;
@@ -612,7 +704,10 @@ i:empty {
         display: flex;
         align-items: center;
         padding: 0 14px;
-        font-weight: 500;
+        font-weight: 600;
+        font-size: 20px;
+        line-height: 28px;
+        margin: 0 8px;
     }
 
     >div:last-of-type {
@@ -829,5 +924,70 @@ body[path="/search"] .UiGrid {
         align-items: center;
         justify-content: center;
         width: 50%;
+    }
+}
+
+
+.Album {
+    width: 200px;
+    margin: 8px;
+
+    .count {
+        position: absolute;
+        z-index: 1;
+        bottom: 8px;
+        right: 8px;
+        display: flex;
+        font-size: 14px;
+        color: #fff;
+        background-color: rgba(0, 0, 0, 0.6);
+        border-radius: 6px;
+        padding: 2px 4px;
+        gap: 4px;
+        backdrop-filter: blur(4px);
+        align-items: center;
+
+        i {
+            font-size: 12px;
+        }
+    }
+
+    .bg-1,
+    .bg-0,
+    img {
+        inset: 0;
+        height: 100%;
+        position: absolute;
+        border-radius: 8px;
+        background-color: var(--color);
+        object-fit: cover;
+    }
+
+    .bg-1 {
+        opacity: .6;
+        inset: -8px 4px 8px 4px;
+    }
+
+    .bg-0 {
+        opacity: .7;
+        inset: -4px 2px 4px 2px;
+    }
+
+    h3 {
+        font-size: 16px;
+        line-height: 22px;
+    }
+
+    .Image {
+        border-radius: 8px;
+
+        position: relative;
+        background-color: var(--color);
+
+        &::before {
+            padding-bottom: 100%;
+            content: '';
+            display: block;
+        }
     }
 }

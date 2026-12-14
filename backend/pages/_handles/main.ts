@@ -79,10 +79,10 @@ export async function PageHenadle(c: Context) {
 
 export function createRealtimeToken() {
     const j = ((Date.now() * Math.random())).toString(32)
-    return [j, createHash('sha256').update(j + "/" + process.env.PASS).digest('base64url')]
+    return [j, createHash('sha256').update(j + "\n" + process.env.PASS + "\b\t\b").digest('base64url')]
 }
 export function validRealtimeToken(sig?: string, sigv?: string) {
     if (!sig || !sigv) return;
-    sigv += "/" + process.env.PASS;
+    sigv += "\n" + process.env.PASS + "\b\t\b";
     return sig === createHash('sha256').update(sigv).digest('base64url')
 }

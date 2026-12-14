@@ -5,8 +5,12 @@ import { AUTH_HOST } from "../../constants";
 import { Auth$getDataLoginData } from "./auth";
 import Lang from "../../internationalization/language.json"
 import { userInfo } from "os";
+import { createHash, randomBytes } from "crypto";
 
-
+const BD_I18N: Record<string, keyof typeof Lang.en> = {
+    "YA": "u/album",
+    "VR": "u/history"
+}
 
 function Look(data: DataPageRenderApplication[2]) {
     for (let index = 0; index < (data?.length || 0); index++) {
@@ -38,6 +42,7 @@ export async function PageHenadleData(
     if (!DL && (
         path === "/feed/you" ||
         path === "/feed/follow" ||
+        path === "/create/profile_fisrt" ||
         path === "/feed" ||
         path === "/create"
     )) {
@@ -53,6 +58,23 @@ export async function PageHenadleData(
                 [`${AUTH_HOST}&hl=${hl}&continue=${encodeURIComponent(U.origin + "/handle_login?next=" + encodeURIComponent(U.href))}`, I18N["u/signin"]]
             ]
         ]
+    } else if (path == "/create/profile_fisrt") {
+        data[9] = [
+            "Create a new Profile",
+            [
+                [0, "Create a new Channel", "main"],
+                [3, [
+                    [2, "Name", "n"],
+                    [0, "n", DL?.data?.name!],
+                    [2, "Handle", "h"],
+                    [0, "h", "@" + (Math.random() * 0xffffffffffffff).toString(32)],
+                    [1, "Create", "H"]
+                ], ["data:,", "2daw"]],
+            ],
+            [
+                "Close Model"
+            ]
+        ]
     } else if (path == "/") {
         data[4] = [
             [0, I18N["home.title"], "h1"],
@@ -60,17 +82,8 @@ export async function PageHenadleData(
         ]
     } else if (path == "/feed") {
         const sqData = await getDatabase()`
-        with _res as (
-            select 1 as "0", 'https://beta-storage.vercel.app/' || c.storage_id || '=s300-c0xff0f0f0f-no-rj' as "1", ('/post/' || c.id) as "2", a.name as "3", a.handle as "4", a.id as "5" from photography.photo c join photography.profile a on c.profile_id = a.id
-        )
-        select * from (
-            select 0 as "0", 'FY' as "1", (select json_agg(a) from _res a) as "2"
-            union all
-            select 0 as "0", 'YF' as "1", (select json_agg(a) from _res a) as "2"
-            union all
-            select 0 as "0", 'TR' as "1", (select json_agg(a) from _res a) as "2"
-        )`
-        data[2] = sqData as any;
+        select json_agg(json_build_array("0", "1", "2", "3")) as _ from (select 1 as "0", 'https://beta-storage.vercel.app/' || c.storage_id || '=s300-c0xff0f0f0f-no-rj' as "1", ('/post/' || c.id) as "2", a.name as "3" from photography.photo c join photography.profile a on c.profile_id = a.id ORDER BY c.created_at DESC) `
+        data[2] = sqData[0]?._ as any;
     } else if (path == "/feed/follow") {
         data[2] = (await getDatabase()`select json_agg(json_build_array(0, b)) as _ FROM (
         
@@ -91,47 +104,89 @@ export async function PageHenadleData(
             ]
         }
 
+    } else if (path == "/album") {
+        const list = searchParams?.get("list");
+        if (!list) return [-11, "/"];
+
+        const [ALBUM] = await getDatabase()`select a.name, (select json_agg(json_build_array(type, prof, href)) as _ from (select 1 as type, p.description as name, 'https://beta-storage.vercel.app/' || p.storage_id || '=s400-c0xff0f0f0f-no-rj' as prof, '/post/' || p.id as href from photography.profile_album_contents o join photography.photo p on p.id = o.photo_id where o.album_id = ${list}) limit 32) as c from photography.profile_album a where a.id = ${list}`
+
+        if (ALBUM) {
+            data[2] = ALBUM.c
+            data[8] = [
+                ALBUM.name,
+                []
+            ]
+            if (data[2]?.length) {
+                data[8][2] = [
+                    data[2][0][2] as any,
+                    data[2][0][1],
+                    1
+                ]
+            } else {
+                data[1] = [
+                    "This album is empty",
+                    "here are no tracks in this album yet. Try adding some or explore other albums",
+                    "\uf5a4",
+                    []
+                ]
+            }
+        } else {
+            data[1] = [
+                "The album has either been deleted or no longer exists",
+                "Try searching for another album or check the spelling",
+                "\ueb80",
+                [["/", I18N["u/return_to_home"]]]
+            ]
+        }
+
+
     } else if (path == "/feed/you") {
-        const [USER_DATA_INTO] = await getDatabase()`
-        with _res as (
-            select 1 as "0", 'https://beta-storage.vercel.app/' || c.storage_id || '=s300-c0xff0f0f0f-no-rj' as "1", ('/post/' || c.id) as "2", a.name as "3", a.handle as "4", a.id as "5" from photography.photo c join photography.profile a on c.profile_id = a.id
-        ), _ct as (
-            select 0 as "0", 'FY' as "1", (select json_agg(a) from _res a) as "2", '/feed' as path
-            union all
-            select 0 as "0", 'YF' as "1", (select json_agg(a) from _res a) as "2", '/feed/follow'
-            union all
-            select 0 as "0", 'TR' as "1", (select json_agg(a) from _res a) as "2", ''
-        )
-        
-        select p.storage_id, u.profile as user_storage_id, p.handle, u.name as uname, p.name,  (
-                SELECT json_agg(
-                    json_build_array(0, "1", "2", path)
-                ) FROM _ct
-            )AS content from acc.users u left join photography.profile p on p.owner_id = u.id where u.id = ${DL!.user_id}`;
+        const [USER_DATA_INTO] = await getDatabase()`select p.storage_id, u.profile as user_storage_id, p.handle, u.name as uname, p.name,  (
+            SELECT json_agg(json_build_array(0, "1", "2", path))
+            FROM (
+                select 0 as "0", 'VR' as "1", (select json_agg(a) from (
+                    select 1 as "0", 'https://beta-storage.vercel.app/' || c.storage_id || '=s300-c0xff0f0f0f-no-rj' as "1", ('/post/' || c.id) as "2", a.name as "3" from photography.photo c join photography.profile a on c.profile_id = a.id
+                    join photography.view_history_photo vhp on vhp.user_id = p.id and vhp.post_id = c.id
+                    ORDER BY vhp.viewed_at DESC
+                    limit 8
+                ) a ) as "2", '' as path
+                union all
+                select 0 as "0", 'YA' as "1", (
+                select json_agg(json_build_array(3, COALESCE('https://beta-storage.vercel.app/' || i.storage_id || '=s300-c0xff0f0f0f-no-rj', 'data:,'), '/album?list=' || a.id, a.name, i.base_color,a.content_count)) from photography.profile_album a
+                left join photography.profile_album_contents c on c.album_id = a.id and c.photo_id IS NOT NULL
+                left join photography.photo i on c.photo_id = i.id
+                where p.id = a.profile_id limit 8
+                ) as "2", '/feed/albums'
+            )
+        ) AS content, p.hidden from acc.users u left join photography.profile p on p.owner_id = u.id where u.id = ${DL!.user_id}`;
+        const last: any = [I18N["u/manager_account"], "B", "account_circle", null, [0, "https://yothness.vercel.app/accounts?au=" + au + "&hl=" + hl]]
+        const X = (!USER_DATA_INTO.hidden && USER_DATA_INTO.handle)
         data[3] = [
             [
                 `https://beta-storage.vercel.app/${USER_DATA_INTO.storage_id || USER_DATA_INTO.user_storage_id}=s148-c0xff0f0f0f-no-rj`, "",
-                USER_DATA_INTO.handle ? "/@" + USER_DATA_INTO.handle : undefined, true, true
+                X ? "/@" + USER_DATA_INTO.handle : undefined, true, true
             ],
-            [USER_DATA_INTO.name || USER_DATA_INTO.uname, USER_DATA_INTO.handle ? [["@" + USER_DATA_INTO.handle]] : []],
-            [
-                ["See your profile", "B", "person", null, [0, "/@" + USER_DATA_INTO.handle]],
-                ["Edit profile", "B", "edit", null, [0, "/studio/edit"]],
-                ["Manager your account", "B", "edit", null, [0, "https://yothness.vercel.app/accounts?au=" + au + "&hl=" + hl]],
-            ]
+            [USER_DATA_INTO.name || USER_DATA_INTO.uname, X ? [["@" + USER_DATA_INTO.handle]] : [[I18N["require.profile.alert"]]]],
+            X ? [
+                [I18N["u/see_profile"], "B", "person", null, [0, "/@" + USER_DATA_INTO.handle]],
+                [I18N["u/edit_profile"], "B", "edit", null, [0, "/studio/edit"]],
+                last
+            ] : [[I18N["require.profile.btn"], "H", "person", null, [0, "/create/profile_fisrt"]], last]
         ]
 
         data[2] = USER_DATA_INTO.content || []
         for (const element of data[2]!) {
-            element[1] = element[1]
+            element[1] = BD_I18N[element[1]] ? I18N[BD_I18N[element[1]]] : element[1]
+            element
         }
     } else if (path == "/create") {
         data[6]
     } else if (path.startsWith("/post/")) {
         path = path.slice(6);
 
-        const [profile] = await getDatabase()`select a.name,a.handle, p.id, p.storage_id, p.description from photography.photo p join photography.profile a on p.profile_id = a.id where p.id = ${path}`
+        const [profile] = await getDatabase()`select a.name,a.handle, p.id, p.storage_id, p.description, (select id from photography.profile where owner_id = ${DL!.user_id}) as u_id from photography.photo p join photography.profile a on p.profile_id = a.id where p.id = ${path}`
         if (profile) {
+            const D = profile.u_id ? `p=${profile.id}&v=${profile.u_id}&l=${Date.now()}` : null
             data[7][0] = profile.description ? profile.description : `Post of ${profile.name}'s`
             data[5] = [
                 profile.id,
@@ -146,7 +201,9 @@ export async function PageHenadleData(
                     ]
                 ],
                 profile.description || "",
-                [profile.name, profile.handle, "", ""]
+                [profile.name, profile.handle, "", ""],
+                undefined,
+                D ? `${JSON.stringify([D, createHash("sha256").update(`${D}\n${process.env.PASS}`).digest("base64url")])}` : undefined
             ]
         } else {
 

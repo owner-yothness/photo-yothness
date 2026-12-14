@@ -24,7 +24,9 @@ export type DataPageRender = {
 }
 
 
-export type DataPageRenderApplicationRow = [TypePost: 1|4, Src: string, Href: string, Aspact?: number, ChannelName?: string, Handle?: string]
+export type DataPageRenderApplicationRow =
+    [TypePost: 1 | 4, Src: string, Href: string, Aspact?: number, ChannelName?: string, Handle?: string] |
+    [TypePost: 3, Src: string, Href: string, Name: string, Color: number, Count: number] | [Cont: -1, ContinuationData: string]
 export type DataPageRenderApplication = [
     Null: "",
     ProtoPage: [Title: string, Description: string, Icon: string, Action: [Href: string, Title: string][]] | null,
@@ -58,11 +60,31 @@ export type DataPageRenderApplication = [
             UserName: string,
             ProfileUrlPic: string
         ],
-        isAds?: boolean
+        isAds?: boolean,
+        trackingData?: string
     ] | null,
     CreateScreen: [] | null,
     PageData: [
         Title: string,
         Description?: string
     ],
+    AlbumScreen?: [
+        Name: string,
+        Action: Array<[1, Name: string]>,
+        Fisrt?: [Href: string, Src: string, Aspact: number]
+    ] | null,
+    ModelRenderScreen?: ModelInfo | null,
 ];
+
+
+export type ModelInfo = [
+    Title: string,
+    Content: Array<
+        [typeText: 0, Text: string, className: string] |
+        [typeImage: 1, Src: string, Alt: string, className: string] |
+        [typeForm: 3, Content: Array<[typeInput: 0, Name: string, Value: string] | [typeText: 2, Text: string, nameOf: string] | [typeButton: 1, Text: string, Style: "H" | "B", Icon?: string | null, RightIcon?: string | null, ServerData?: [DoReq: 1, Data: string] | [DoOpen: 0, Src: string]]>, data: [Action: string, dataReq: any]]
+    >,
+    Complements: [
+        BottonCloseLabel: string,
+    ]
+]
