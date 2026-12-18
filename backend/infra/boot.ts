@@ -79,12 +79,12 @@ Application.post("/_/Run/Application", async (c) => {
                 if (N.n.length > 64 || N.n.length < 2) return c.newResponse(null, 401)
                 if (N.h.length > 32 || N.h.length < 2 || !/^[A-Za-z\.\_\-0-9]+$/.test(N.h)) return c.newResponse(null, 401)
                 const A = await Auth$getDataLoginData(c, +authuser)
-                await getDatabase()`
+                A && await getDatabase()`
   MERGE INTO photography.profile AS target
   USING (
     SELECT ${N.h} AS handle, id AS owner_id, ${N.n} AS name, profile AS storage_id
     FROM acc.users
-    WHERE id = ${A?.user_id!}
+    WHERE id = ${A.user_id}
   ) AS source
   ON target.owner_id = source.owner_id
   WHEN MATCHED THEN
@@ -96,7 +96,7 @@ Application.post("/_/Run/Application", async (c) => {
     INSERT (handle, owner_id, name, storage_id, hidden)
     VALUES (source.handle, source.owner_id, source.name, source.storage_id, false)
 `;
-                return c.json(["/@" + N.h])
+                if (A) return c.json(["/@" + N.h])
             }
 
         }

@@ -1,10 +1,9 @@
 import FramewerkServer from "hono";
+import Lang from "../../internationalization/language.json"
 import { DataPageRenderApplication } from "../../types";
 import { getDatabase } from "../../databases/sql";
 import { AUTH_HOST } from "../../constants";
 import { Auth$getDataLoginData } from "./auth";
-import Lang from "../../internationalization/language.json"
-import { userInfo } from "os";
 import { createHash, randomBytes } from "crypto";
 
 const BD_I18N: Record<string, keyof typeof Lang.en> = {
@@ -82,7 +81,7 @@ export async function PageHenadleData(
         ]
     } else if (path == "/feed") {
         const sqData = await getDatabase()`
-        select json_agg(json_build_array("0", "1", "2", "3")) as _ from (select 1 as "0", 'https://beta-storage.vercel.app/' || c.storage_id || '=s300-c0xff0f0f0f-no-rj' as "1", ('/post/' || c.id) as "2", a.name as "3" from photography.photo c join photography.profile a on c.profile_id = a.id ORDER BY c.created_at DESC) `
+        select json_agg(json_build_array("0", "1", "2", "3")) as _ from (select 1 as "0", 'https://beta-storage.vercel.app/' || c.storage_id || '=s600-c0xff0f0f0f-no-rj' as "1", ('/post/' || c.id) as "2", a.name as "3" from photography.photo c join photography.profile a on c.profile_id = a.id ORDER BY c.created_at DESC) `
         data[2] = sqData[0]?._ as any;
     } else if (path == "/feed/follow") {
         data[2] = (await getDatabase()`select json_agg(json_build_array(0, b)) as _ FROM (
@@ -152,10 +151,7 @@ export async function PageHenadleData(
                 ) a ) as "2", '' as path
                 union all
                 select 0 as "0", 'YA' as "1", (
-                select json_agg(json_build_array(3, COALESCE('https://beta-storage.vercel.app/' || i.storage_id || '=s300-c0xff0f0f0f-no-rj', 'data:,'), '/album?list=' || a.id, a.name, i.base_color,a.content_count)) from photography.profile_album a
-                left join photography.profile_album_contents c on c.album_id = a.id and c.photo_id IS NOT NULL
-                left join photography.photo i on c.photo_id = i.id
-                where p.id = a.profile_id limit 8
+                select json_agg(json_build_array(3,COALESCE('https://beta-storage.vercel.app/' || (select i.storage_id from photography.profile_album_contents c join photography.photo i on c.photo_id = i.id where c.album_id = a.id limit 1 ) || '=s300-c0xff0f0f0f-no-rj','data:,'),'/album?list=' || a.id,a.name,(select i.base_color from photography.profile_album_contents c join photography.photo i on c.photo_id = i.id where c.album_id = a.id ORDER BY c.id DESC limit 1),a.content_count)) from photography.profile_album a where p.id = a.profile_id limit 8
                 ) as "2", '/feed/albums'
             )
         ) AS content, p.hidden from acc.users u left join photography.profile p on p.owner_id = u.id where u.id = ${DL!.user_id}`;
@@ -183,8 +179,8 @@ export async function PageHenadleData(
         data[6]
     } else if (path.startsWith("/post/")) {
         path = path.slice(6);
-
-        const [profile] = await getDatabase()`select a.name,a.handle, p.id, p.storage_id, p.description, (select id from photography.profile where owner_id = ${DL!.user_id}) as u_id from photography.photo p join photography.profile a on p.profile_id = a.id where p.id = ${path}`
+        const UID = DL?.user_id || -1
+        const [profile] = await getDatabase()`select a.name,a.handle, p.id, p.storage_id, p.description, (select id from photography.profile where (${UID} <> -1 AND a.owner_id = ${UID})) as u_id from photography.photo p join photography.profile a on p.profile_id = a.id where p.id = ${path}`
         if (profile) {
             const D = profile.u_id ? `p=${profile.id}&v=${profile.u_id}&l=${Date.now()}` : null
             data[7][0] = profile.description ? profile.description : `Post of ${profile.name}'s`
@@ -192,7 +188,7 @@ export async function PageHenadleData(
                 profile.id,
                 [
                     [
-                        "", [
+                        data[7][0], [
                             [0, `https://beta-storage.vercel.app/${profile.storage_id}=s300-c0xff0f0f0f-no-rj`, 300],
                             [0, `https://beta-storage.vercel.app/${profile.storage_id}=s700-c0xff0f0f0f-no-rj`, 700],
                             [0, `https://beta-storage.vercel.app/${profile.storage_id}=s1200-c0xff0f0f0f-no-rj`, 1200],
@@ -201,7 +197,7 @@ export async function PageHenadleData(
                     ]
                 ],
                 profile.description || "",
-                [profile.name, profile.handle, "", ""],
+                [profile.name, "/@" + profile.handle, "@" + profile.handle, `https://beta-storage.vercel.app/${profile.storage_id}=s72-c0xff0f0f0f-no-rj`],
                 undefined,
                 D ? `${JSON.stringify([D, createHash("sha256").update(`${D}\n${process.env.PASS}`).digest("base64url")])}` : undefined
             ]
@@ -297,28 +293,160 @@ export async function PageHenadleData(
             NEXT = PATH[2] || ""
         }
         const [userData] = await getDatabase()`
-    SELECT
-        a.name,
-        a.handle,
-        a.cache_subscription,
-        a.storage_id,
-        a.owner_id,
-        a.id,
-        
-            (
-                SELECT json_agg(
-                    json_build_array(1, c.storage_id, c.id)
+SELECT
+    _.name,
+    _.handle,
+    _.cache_photo,
+    _.cache_subscription,
+    _.storage_id,
+    _.owner_id,
+    _.id,
+    (
+        SELECT
+            CASE
+                WHEN ${NEXT || "featured"} = 'featured' THEN (
+                    SELECT json_agg(
+                        json_build_array(
+                            0,
+                            CASE
+                                WHEN content.type = 1 THEN 'PA'
+                                WHEN content.type = 3 THEN 'YA'
+                            END,
+                            content.items,
+                            '/@' || _.handle || '/' ||
+                            CASE
+                                WHEN content.type = 1 THEN 'posts'
+                                WHEN content.type = 3 THEN 'albums'
+                            END
+                        )
+                    )
+                    FROM (
+                        SELECT
+                            type,
+                            json_agg(item ORDER BY sort_date DESC) AS items
+                        FROM (
+                            SELECT
+                                1 AS type,
+                                json_build_array(
+                                    1,
+                                    'https://beta-storage.vercel.app/' || c.storage_id || '=s300',
+                                    '/post/' || c.id
+                                ) AS item,
+                                c.created_at AS sort_date
+                            FROM (
+                                SELECT *
+                                FROM photography.photo r
+                                WHERE r.profile_id = _.id
+                                ORDER BY r.created_at DESC
+                                LIMIT 16
+                            ) c
+
+                            UNION ALL
+
+                            SELECT
+                                3 AS type,
+                                json_build_array(
+                                    3,
+                                    COALESCE(
+                                        'https://beta-storage.vercel.app/' || (
+                                            SELECT i.storage_id
+                                            FROM photography.profile_album_contents ac
+                                            JOIN photography.photo i ON ac.photo_id = i.id
+                                            WHERE ac.album_id = a.id
+                                            ORDER BY ac.id DESC
+                                            LIMIT 1
+                                        ) || '=s300-c0xff0f0f0f-no-rj',
+                                        'data:,'
+                                    ),
+                                    '/album?list=' || a.id,
+                                    a.name,
+                                    (
+                                        SELECT i.base_color
+                                        FROM photography.profile_album_contents ac
+                                        JOIN photography.photo i ON ac.photo_id = i.id
+                                        WHERE ac.album_id = a.id
+                                        ORDER BY ac.id DESC
+                                        LIMIT 1
+                                    ),
+                                    a.content_count
+                                ) AS item,
+                                a.created_at AS sort_date
+                            FROM (
+                                SELECT r.*
+                                FROM photography.profile_album r
+                                WHERE r.profile_id = _.id
+                                ORDER BY r.created_at DESC
+                                LIMIT 16
+                            ) a
+                        ) items
+                        GROUP BY type
+                        ORDER BY type
+                    ) content
                 )
-                FROM photography.photo c
-                WHERE c.profile_id = a.id and ${NEXT || "featured"} = 'featured'
-            )AS content
-    FROM photography.profile a
-    WHERE
-        (${ID} <> '' AND a.id = ${ID})
-        OR (${HANDLE} <> '' AND a.handle = ${HANDLE})
-        OR (${NAME} <> '' AND a.name ILIKE ${NAME})
-    LIMIT 1
-`
+
+                WHEN ${NEXT} = 'posts' THEN (
+                    SELECT json_agg(
+                        json_build_array(
+                            1,
+                            'https://beta-storage.vercel.app/' || c.storage_id || '=s600',
+                            '/post/' || c.id
+                        )
+                        ORDER BY c.created_at DESC
+                    )
+                    FROM (
+                        SELECT *
+                        FROM photography.photo
+                        WHERE profile_id = _.id
+                        ORDER BY created_at DESC
+                        LIMIT 24
+                    ) c
+                )
+
+                WHEN ${NEXT} = 'albums' THEN (
+                    SELECT json_agg(
+                        json_build_array(
+                            3,
+                            COALESCE(
+                                'https://beta-storage.vercel.app/' || (
+                                    SELECT i.storage_id
+                                    FROM photography.profile_album_contents ac
+                                    JOIN photography.photo i ON ac.photo_id = i.id
+                                    WHERE ac.album_id = a.id
+                                    ORDER BY ac.id DESC
+                                    LIMIT 1
+                                ) || '=s300-c0xff0f0f0f-no-rj',
+                                'data:,'
+                            ),
+                            '/album?list=' || a.id,
+                            a.name,
+                            (
+                                SELECT i.base_color
+                                FROM photography.profile_album_contents ac
+                                JOIN photography.photo i ON ac.photo_id = i.id
+                                WHERE ac.album_id = a.id
+                                ORDER BY ac.id DESC
+                                LIMIT 1
+                            ),
+                            a.content_count
+                        )
+                        ORDER BY a.created_at DESC
+                    )
+                    FROM (
+                        SELECT *
+                        FROM photography.profile_album
+                        WHERE profile_id = _.id
+                        ORDER BY created_at DESC
+                        LIMIT 24
+                    ) a
+                )
+            END
+    ) AS content
+FROM photography.profile _
+WHERE
+    (${ID} <> '' AND _.id = ${ID})
+    OR (${HANDLE} <> '' AND _.handle = ${HANDLE})
+    OR (${NAME} <> '' AND _.name ILIKE ${NAME})
+LIMIT 1;`
         if (userData) {
             data[3] = [
                 [
@@ -327,17 +455,31 @@ export async function PageHenadleData(
                 [userData.name, [
                     ["@" + userData.handle],
                     [userData.cache_subscription + "", "", "group"],
-                    ["0" + "", "", "\ue413"],
+                    [userData.cache_photo + "", "", "\ue413"],
                 ]],
                 [[I18N["u/follow"], "H", null, null, [1, ""], [I18N["u/followed"], "B", null, null, [1, ""]]]],
                 [
                     [I18N["u/home"], "/@" + userData.handle + ""],
+                    ["Posts", "/@" + userData.handle + "/posts"],
+                    [I18N["u/album"], "/@" + userData.handle + "/albums"],
                     [I18N["u/collaborations"], "/@" + userData.handle + "/collabs"],
                 ]
             ]
             data[2] = userData.content || []
             if (data[2]!.length) {
-                Look(data[2])
+                if ((NEXT || "featured") == 'featured') {
+                    const d = new Array;
+                    for (let index = 0; index < data[2]!.length; index++) {
+                        const element = data[2]![index];
+                        if (element[0] != 0 || element[2]?.length) {
+                            d.push(element)
+                        }
+                        if (element[0] == 0) {
+                            element[1] = I18N[BD_I18N[element[1]]] || "Posts";
+                        }
+                    }
+                    data[2] = d
+                }
             } else {
                 data[1] = [
                     "No content",

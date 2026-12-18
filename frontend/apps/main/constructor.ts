@@ -7,6 +7,17 @@ import { closeCaseOpen, OpenCanvas } from "./canvas";
 import { app, CreateRequest, URL_MAST } from "./conf";
 import { RenderModel } from "./model";
 
+function ColorLAST(V: number) {
+    let D = "888888";
+    if (V) {
+        D = Number(V || 0x888888).toString(16);
+        while (D && D.length < 6) {
+            D = "0" + D
+        }
+    }
+    return "#" + D
+}
+
 export function L(e: Event, el: HTMLAnchorElement) {
     if (location.origin !== el.origin) return;
     el.pathname !== location.pathname && window.history.pushState({ url: el.href }, document.title, el.href);
@@ -25,7 +36,7 @@ async function sendDataTracking() {
         const clone = new URL(URL_MAST.href)
         clone.searchParams.set("tk", "1")
         for (const U of trackings) {
-           
+
             CreateRequest(clone.href, { _signal: abort && abort.signal })._send(JSON.stringify([0x24, U]))
         }
         trackings = []
@@ -147,7 +158,7 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
         } else if (element[0] == 1) {
             el.appendChild(createElement("a", {
                 href: element[2],
-                className: "PostContent"
+                className: "PostContent RRA"
             }, [
                 createElement("img", {
                     src: element[1]
@@ -159,16 +170,10 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
             ))
 
         } else if (element[0] == 3) {
-            let D = "888888";
-            if (element[4]) {
-                D = Number(element[4] || 0x888888).toString(16);
-                while (D && D.length < 6) {
-                    D = "0" + D
-                }
-            }
+            let D = ColorLAST(element[4])
             el.appendChild(createElement("a", {
                 href: element[2],
-                className: "Album"
+                className: "Album RRA"
             }, [
                 createElement("div", {
                     className: "Image"
@@ -197,7 +202,7 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
                 {
                     click: L
                 }
-            )).style.setProperty("--color", "#" + D)
+            )).style.setProperty("--color", D)
         } else if (element[0] == 4) {
             el.appendChild(createElement("a", {
                 href: element[2],
@@ -449,7 +454,8 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                     },
                         [
                             createElement("img", {
-                                srcset: e[1].map(o => o[1] + " " + o[2] * .9 + "w").join(",")
+                                srcset: e[1].map(o => o[1] + " " + o[2] * .9 + "w").join(","),
+                                alt: e[0]
                             }, [],
                                 {
                                     load: (e: Event) => {
@@ -483,24 +489,30 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                             className: "Right"
                         },
                             [
-                                createElement("div", {
-                                    className: "User"
+                                createElement("a", {
+                                    className: "OwnerPost",
+                                    href: data[5][3][1]
                                 },
                                     [
                                         createElement("img", {
-                                            className: "User"
+                                            className: "User",
+                                            src: data[5][3][3]
+                                        }), createElement("div", {
+                                            className: "Metadata"
                                         },
                                             [
-
-                                            ]
-                                        ), createElement("div", {
-                                            className: "User"
-                                        },
-                                            [
-
+                                                createElement("span", {
+                                                    textContent: data[5][3][2]
+                                                }),
+                                                createElement("div", {
+                                                    textContent: data[5][3][0]
+                                                })
                                             ]
                                         )
-                                    ]
+                                    ], 
+                                    {
+                                        click: L
+                                    }
                                 )
                             ]
                         )

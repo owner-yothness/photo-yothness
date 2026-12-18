@@ -19,7 +19,7 @@ export function getDatabase<TTypes extends Record<string, unknown> = {}>(): Sql<
       connect_timeout: 10,
       idle_timeout: 20,
       prepare: false,
-      ssl: process.env.NODE_ENV === "production" || process.env.VERCEL ? "require" : false
+      ssl: "require"//"production" || process.env.VERCEL ? "require" : false
     });
   }
 

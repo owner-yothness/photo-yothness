@@ -51,7 +51,7 @@ body[loading] {
     }
 }
 
-.PostContent {
+.RRA {
     width: calc(33.333333% - 16px);
 }
 
@@ -67,7 +67,11 @@ body[loading] {
         max-width: 1024px;
     }
 
-    .PostContent {
+    .Album {
+        width: calc(25% - 16px);
+    }
+
+    .RRA {
         width: calc(25% - 16px);
     }
 }
@@ -79,7 +83,7 @@ body[loading] {
         max-width: 1600px !important;
     }
 
-    .PostContent {
+    .RRA {
         width: calc(20% - 16px);
     }
 }
@@ -116,7 +120,7 @@ body[loading] {
         .UiGrid {
             width: 100%;
 
-            .PostContent {
+            .RRA {
                 width: calc(50% - 16px);
             }
         }
@@ -323,9 +327,18 @@ body[loading] {
     margin: 8px;
     box-sizing: border-box;
     position: relative;
-    background-color: #000;
+    background-color: #261f1f;
     overflow: hidden;
     border-radius: 8px;
+
+
+    &:focus-visible {
+        border: 2px solid #fff;
+        margin: 0;
+        padding: 6px;
+        box-sizing: content-box;
+        outline: none;
+    }
 
     &::before {
         padding-bottom: 177.777777777777777777777777777777777777777777777%;
@@ -628,12 +641,23 @@ i:empty {
         position: fixed;
         inset: 0;
         width: 100%;
+        .Content {
+            background-color: var(--app-bg-color)
+        }
     }
 
     &.MM:not([column]) {
         display: flex;
         align-items: center;
         justify-content: center;
+        margin-bottom: 18px;
+        .Content {
+            border-radius: 0;
+        }
+        .Scroll {
+            border-radius: 12px;
+            overflow: hidden;
+        }
     }
 
 
@@ -649,7 +673,7 @@ i:empty {
             display: flex;
             border-radius: 24px;
             overflow: hidden;
-            background-color: Canvas;
+            background-color: none;
         }
     }
 
@@ -687,6 +711,100 @@ i:empty {
     }
 }
 
+.Album {
+
+    &:before {
+        content: '';
+        z-index: -1;
+        position: absolute;
+        inset: -6px;
+        opacity: 0;
+        transform: scale(.8);
+        transition: transform 200ms, opacity 200ms;
+        background-color: var(--color);
+        border-radius: 8px;
+    }
+
+    &:focus-visible,
+    &:hover {
+        outline: none;
+        color: color-contrast(var(--color));
+        ;
+
+        &::before {
+            opacity: .4;
+            transform: scale(1);
+        }
+    }
+
+    position: relative;
+    width: 200px;
+    margin: 8px;
+
+    .count {
+        position: absolute;
+        z-index: 1;
+        bottom: 8px;
+        right: 8px;
+        display: flex;
+        font-size: 14px;
+        color: #fff;
+        background-color: rgba(0, 0, 0, 0.6);
+        border-radius: 6px;
+        padding: 2px 4px;
+        gap: 4px;
+        backdrop-filter: blur(4px);
+        align-items: center;
+
+        i {
+            font-size: 12px;
+        }
+    }
+
+    .bg-1,
+    .bg-0,
+    img {
+        inset: 0;
+        position: absolute;
+        border-radius: 8px;
+        background-color: var(--color);
+        object-fit: cover;
+    }
+
+    img {
+        width: 100%;
+        height: 100%;
+    }
+
+    .bg-1 {
+        opacity: .6;
+        inset: -8px 4px 8px 4px;
+    }
+
+    .bg-0 {
+        opacity: .7;
+        inset: -4px 2px 4px 2px;
+    }
+
+    h3 {
+        font-size: 16px;
+        line-height: 22px;
+    }
+
+    .Image {
+        border-radius: 8px;
+
+        position: relative;
+        background-color: var(--color);
+
+        &::before {
+            padding-bottom: 100%;
+            content: '';
+            display: block;
+        }
+    }
+}
+
 .UIGridRow {
     position: relative;
     width: 100%;
@@ -717,9 +835,10 @@ i:empty {
         scrollbar-width: none;
         overflow-y: hidden;
         position: relative;
+        align-items: start;
     }
 
-    .PostContent {
+    .RRA {
         width: 200px;
         min-width: 200px;
 
@@ -928,66 +1047,33 @@ body[path="/search"] .UiGrid {
 }
 
 
-.Album {
-    width: 200px;
-    margin: 8px;
+.UIGridRow .Album {
+    min-width: 200px;
+    max-width: 50%;
+}
 
-    .count {
-        position: absolute;
-        z-index: 1;
-        bottom: 8px;
-        right: 8px;
-        display: flex;
-        font-size: 14px;
-        color: #fff;
-        background-color: rgba(0, 0, 0, 0.6);
-        border-radius: 6px;
-        padding: 2px 4px;
-        gap: 4px;
-        backdrop-filter: blur(4px);
-        align-items: center;
 
-        i {
-            font-size: 12px;
-        }
+
+.OwnerPost {
+    margin: 6px;
+    display: flex;
+    padding: 6px;
+    align-items: center;
+    border-radius: 24px;
+    &:hover {
+        background-color: #aaa1;
     }
-
-    .bg-1,
-    .bg-0,
     img {
-        inset: 0;
-        height: 100%;
-        position: absolute;
-        border-radius: 8px;
-        background-color: var(--color);
-        object-fit: cover;
+        border-radius: 36px;
+        width: 36px;
+        height: 36px;
     }
-
-    .bg-1 {
-        opacity: .6;
-        inset: -8px 4px 8px 4px;
+    .Metadata {
+        margin: 0 8px;
+        font-size: 12px;
     }
-
-    .bg-0 {
-        opacity: .7;
-        inset: -4px 2px 4px 2px;
-    }
-
-    h3 {
-        font-size: 16px;
-        line-height: 22px;
-    }
-
-    .Image {
-        border-radius: 8px;
-
-        position: relative;
-        background-color: var(--color);
-
-        &::before {
-            padding-bottom: 100%;
-            content: '';
-            display: block;
-        }
+    span {
+        font-size: 14px;
+        font-weight: 500;
     }
 }
