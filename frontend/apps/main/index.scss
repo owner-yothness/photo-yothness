@@ -12,6 +12,44 @@ img {
     -webkit-user-drag: none;
 }
 
+*:not(.Album) {
+    transition: box-shadow 200ms, background 200ms, color 200ms;
+
+    &:focus-visible {
+        box-shadow: 0 0 8px #fff;
+        color: #000;
+        outline: none;
+        background-color: #fff;
+    }
+}
+
+.UIGridRowBR,
+.UIGridRowBL {
+    background-color: rgba(255, 255, 255, .1);
+    box-shadow: -.4px -1px #0006 inset, .4px 1px #fff2 inset;
+    backdrop-filter: blur(16px) saturate(180%);
+
+    @supports (-apple-visual-effect: -apple-system-glass-material) {
+        -apple-visual-effect: -apple-system-glass-material;
+        background: transparent;
+        backdrop-filter: none;
+        border: none;
+        box-shadow: none;
+    }
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: .5px;
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+    }
+}
+
 body[loading] {
     &::before {
         height: 2px;
@@ -28,7 +66,7 @@ body[loading] {
 
     pointer-events: none;
 
-    >* {
+    [role=main] {
         opacity: .6;
     }
 }
@@ -36,14 +74,6 @@ body[loading] {
 @keyframes KF_AA {
     0% {
         transform: translateX(-100%);
-    }
-
-    25% {
-        transform: translateX(10%);
-    }
-
-    50% {
-        transform: translateX(-10%);
     }
 
     100% {
@@ -332,14 +362,6 @@ body[loading] {
     border-radius: 8px;
 
 
-    &:focus-visible {
-        border: 2px solid #fff;
-        margin: 0;
-        padding: 6px;
-        box-sizing: content-box;
-        outline: none;
-    }
-
     &::before {
         padding-bottom: 177.777777777777777777777777777777777777777777777%;
         content: '';
@@ -441,9 +463,6 @@ html {
 
     }
 
-    .PostPage>.Content {
-        background-color: #fff;
-    }
 
     --app-bg-color: #eee;
     --UiGuideBgMobile: #fff8;
@@ -455,9 +474,7 @@ html {
         background: linear-gradient(-45deg, #2a1d1b, #222023);
         ;
 
-        .PostPage>.Content {
-            background-color: #222;
-        }
+        
 
         body[loading]::before {
             background-color: #fff;
@@ -641,8 +658,11 @@ i:empty {
         position: fixed;
         inset: 0;
         width: 100%;
+        display: flex;
+
         .Content {
-            background-color: var(--app-bg-color)
+            background-color: color-mix(in oklch, var(--color) 10%,var(--app-bg-color));
+            backdrop-filter: blur(2px);
         }
     }
 
@@ -651,9 +671,11 @@ i:empty {
         align-items: center;
         justify-content: center;
         margin-bottom: 18px;
+
         .Content {
             border-radius: 0;
         }
+
         .Scroll {
             border-radius: 12px;
             overflow: hidden;
@@ -662,7 +684,6 @@ i:empty {
 
 
 
-    >div {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -671,15 +692,15 @@ i:empty {
 
         >.Content {
             display: flex;
+
             border-radius: 24px;
             overflow: hidden;
             background-color: none;
         }
-    }
+    
 
     .Left {
         min-width: min(calc(100vw - 48px), (56.25vh - 240px));
-        background-color: #5552;
         position: relative;
 
         &::before {
@@ -696,6 +717,7 @@ i:empty {
 }
 
 .Scroll {
+    background-color: var(--color);
     display: flex;
     position: absolute;
     inset: 0;
@@ -747,14 +769,17 @@ i:empty {
         bottom: 8px;
         right: 8px;
         display: flex;
-        font-size: 14px;
         color: #fff;
         background-color: rgba(0, 0, 0, 0.6);
         border-radius: 6px;
-        padding: 2px 4px;
+        padding: 0 4px;
         gap: 4px;
         backdrop-filter: blur(4px);
         align-items: center;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 20px;
+
 
         i {
             font-size: 12px;
@@ -787,8 +812,15 @@ i:empty {
     }
 
     h3 {
+        font-family: Roboto, Arial, sans-serif;
         font-size: 16px;
+        font-weight: 500;
         line-height: 22px;
+        overflow: hidden;
+        display: block;
+        max-height: 44px;
+        text-overflow: ellipsis;
+        white-space: normal;
     }
 
     .Image {
@@ -826,6 +858,7 @@ i:empty {
         font-size: 20px;
         line-height: 28px;
         margin: 0 8px;
+        border-radius: 12px;
     }
 
     >div:last-of-type {
@@ -866,7 +899,6 @@ i:empty {
     border: none;
     padding: 0;
     color: inherit;
-    background-color: var(--app-bg-color);
     width: 42px;
     height: 42px;
     margin-bottom: -21px;
@@ -927,10 +959,6 @@ body[path="/"] [role=main] {
     cursor: pointer;
     border: 2px #0000 solid;
 
-    &:focus {
-        border-color: rgb(53, 67, 252);
-    }
-
     img {
         object-fit: cover;
         width: 100%;
@@ -974,12 +1002,7 @@ body[path="/"] [role=main] {
         }
 
         span {
-            line-height: 20px;
-            font-size: 12px;
-        }
-
-        i {
-            margin-bottom: 0 !important;
+            display: none;
         }
 
         a {
@@ -991,7 +1014,7 @@ body[path="/"] [role=main] {
             font-weight: 400;
 
             flex: 1;
-            margin: 0;
+            margin: 4px;
             display: flex;
             border-radius: 32px;
             align-items: center;
@@ -1060,18 +1083,22 @@ body[path="/search"] .UiGrid {
     padding: 6px;
     align-items: center;
     border-radius: 24px;
+
     &:hover {
         background-color: #aaa1;
     }
+
     img {
         border-radius: 36px;
         width: 36px;
         height: 36px;
     }
+
     .Metadata {
         margin: 0 8px;
         font-size: 12px;
     }
+
     span {
         font-size: 14px;
         font-weight: 500;

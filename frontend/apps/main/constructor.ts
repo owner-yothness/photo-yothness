@@ -244,14 +244,17 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
 let model: HTMLDivElement = null!;
 
 export async function Render(el: HTMLElement, data: DataPageRenderApplication | null) {
+    let r = false
     const is = el.hasAttribute("ssr");
     el.removeAttribute("ssr");
 
-
-
+    if (!model) {
+        model = querySelector<HTMLDivElement>(".UiModel, .PostPage") || model
+    }
+    model && (r = true)
 
     try {
-        const X = model || el;
+        const X = (data?.[9] || data?.[5]) ? null : model || el;
         sendDataTracking()
         is || X?.getAnimations()[0]?.cancel()
         is || await X?.animate([
@@ -263,17 +266,20 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
             easing: "ease-in"
 
         }).finished
-        model?.remove()
         el.dispatchEvent(new Event("reset"))
-    } catch (error) {
+    } catch (error) { }
+    finally {
         model?.remove()
+        model = null!
     }
-    while (el.firstChild) {
+
+    while (el.firstChild && (is || (!data || !data[9] && !data[5]))) {
         el.firstChild.remove()
     }
     if (!data || !el.parentElement) {
         return;
     }
+    el.style.display =  (data?.[9] || data?.[5]) && is ? "none": ""
     const parent = el.parentElement
     parent.removeChild(el)
 
@@ -287,7 +293,7 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
     } else closeCaseOpen()
 
     if (data[9]) {
-        model = RenderModel(document.body as HTMLDivElement, data[9]).lastElementChild as HTMLDivElement
+        model = RenderModel(data[9])
         try {
 
             model.animate?.(
@@ -459,7 +465,7 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                             }, [],
                                 {
                                     load: (e: Event) => {
-                                        if (!data[5]![5]) return
+                                        if (!data[5]![6]) return
                                         let timeId: number = null!
                                         const remove = () => {
                                             clearTimeout(timeId)
@@ -467,7 +473,7 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                                         listen(el, "reset", remove)
                                         timeId = setTimeout(() => {
                                             remove()
-                                            pushTracking(data[5]![5]!, is)
+                                            pushTracking(data[5]![6]!, is)
                                         }, 2000)
                                     }
                                 })
@@ -476,8 +482,8 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                 )
             ]
         )
-        const O = el.appendChild(createElement("div", {
-
+        const O = model = document.body.appendChild(createElement("div", {
+            className: (data[5] ? (!is ? "PostPage" : "PostPage MM") : "")
         },
             [
                 createElement("div", {
@@ -509,7 +515,7 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                                                 })
                                             ]
                                         )
-                                    ], 
+                                    ],
                                     {
                                         click: L
                                     }
@@ -528,6 +534,7 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
         ))
         const aspect = 3 / 4;
         const WIDTH_SIDE = 400;
+        O.style.setProperty("--color", ColorLAST(data[5][4] || 0x888888))
 
         const fn = listen(window, "resize", () => {
             if (window.innerWidth < 600) {
@@ -548,7 +555,6 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
             Object.assign(left.style, {
                 width: `${H * aspect}px`,
                 height: `${H}px`,
-                marginInline: "auto",
             });
         });
 
@@ -568,7 +574,7 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
 
     createElement("div", {
         role: "main",
-        className: data[8] ? "Row" : (data[5] ? (!is ? "PostPage" : "PostPage MM") : "")
+        className: data[8] ? "Row" : ""
     }, [
 
     ], undefined, el as HTMLDivElement)
@@ -577,9 +583,9 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
     if (location.pathname == "/create") return
     try {
         el.dispatchEvent(new Event("rendered"))
-
-        el?.getAnimations()[0]?.cancel()
-        await el?.animate([
+        const elB = querySelector(".PostPage") || el
+        r || data[9] || elB?.getAnimations()[0]?.cancel()
+        r || data[9] || await elB?.animate([
             { transform: !data[5] || is ? "translateY(-16px)" : "scale(1.1)", opacity: "0" },
             { transform: "translateY(0)", opacity: "1" },
         ], {

@@ -60,6 +60,7 @@ export type DataPageRenderApplication = [
             UserName: string,
             ProfileUrlPic: string
         ],
+        Color: number,
         isAds?: boolean,
         trackingData?: string
     ] | null,

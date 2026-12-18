@@ -9,21 +9,29 @@ export function createElement<K extends keyof HTMLElementTagNameMap>(tagName: K,
     if (tagName === "img" && (data as any).src && !!window.IntersectionObserver) {
         tag.style.opacity = "0"
         Sk = true
+        const img = tag as HTMLImageElement
         const src = (data as any).src
         delete (data as any).src
         const j = new IntersectionObserver(([e]) => {
             if (e.isIntersecting) {
-                tag.onerror = () => {
-                    tag.style.backgroundColor = "#888"
+                img.loading = "eager"   
+                img.fetchPriority = "high"        
+                img.onerror = () => {
+                    img.style.backgroundColor = "#888"
                 }
-                tag.onload = () => {
-                    tag.className = "transition-load"
-                    tag.style.opacity = "1"
+                img.onload = () => {
+                    img.loading = "lazy"   
+                    img.fetchPriority = "auto"        
+                    img.className = "transition-load"
+                    img.style.opacity = "1"
                 }
                 j.disconnect();
 
-                (tag as any).src = src;
+                (img as any).src = src;
             }
+        }, {
+            rootMargin: "200px 500px",
+            threshold: 0
         })
         j.observe(tag)
     }

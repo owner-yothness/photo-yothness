@@ -41,7 +41,8 @@ export async function PageHenadleData(
     if (!DL && (
         path === "/feed/you" ||
         path === "/feed/follow" ||
-        path === "/create/profile_fisrt" ||
+        path == "/create/profile_fisrt" ||
+        path == "/studio/edit" ||
         path === "/feed" ||
         path === "/create"
     )) {
@@ -57,17 +58,26 @@ export async function PageHenadleData(
                 [`${AUTH_HOST}&hl=${hl}&continue=${encodeURIComponent(U.origin + "/handle_login?next=" + encodeURIComponent(U.href))}`, I18N["u/signin"]]
             ]
         ]
-    } else if (path == "/create/profile_fisrt") {
+    } else if (
+        path == "/create/profile_fisrt" ||
+        path == "/studio/edit"
+    ) {
+        const isNew = path == "/create/profile_fisrt"
+        const UD = isNew ? ({
+            handle: (Math.random() * 0xffffffffffffff).toString(32),
+            name: DL?.data?.name || ""
+        }) : (await getDatabase()`select name, handle from photography.profile u where u.owner_id = ${DL!.user_id}`)[0]
+
         data[9] = [
-            "Create a new Profile",
+            isNew ? "Create a new Profile" : "Update your profile",
             [
-                [0, "Create a new Channel", "main"],
+                [0, isNew ? "Create a new Channel" : "", "main"],
                 [3, [
                     [2, "Name", "n"],
-                    [0, "n", DL?.data?.name!],
+                    [0, "n", UD.name],
                     [2, "Handle", "h"],
-                    [0, "h", "@" + (Math.random() * 0xffffffffffffff).toString(32)],
-                    [1, "Create", "H"]
+                    [0, "h", "@" + UD.handle],
+                    [1, isNew ? "Create" : "Publish updates", "H"]
                 ], ["data:,", "2daw"]],
             ],
             [
@@ -180,7 +190,7 @@ export async function PageHenadleData(
     } else if (path.startsWith("/post/")) {
         path = path.slice(6);
         const UID = DL?.user_id || -1
-        const [profile] = await getDatabase()`select a.name,a.handle, p.id, p.storage_id, p.description, (select id from photography.profile where (${UID} <> -1 AND a.owner_id = ${UID})) as u_id from photography.photo p join photography.profile a on p.profile_id = a.id where p.id = ${path}`
+        const [profile] = await getDatabase()`select a.name,a.handle,p.base_color, p.id, p.storage_id, a.storage_id as sid , p.description, (select id from photography.profile where (${UID} <> -1 AND a.owner_id = ${UID})) as u_id from photography.photo p join photography.profile a on p.profile_id = a.id where p.id = ${path}`
         if (profile) {
             const D = profile.u_id ? `p=${profile.id}&v=${profile.u_id}&l=${Date.now()}` : null
             data[7][0] = profile.description ? profile.description : `Post of ${profile.name}'s`
@@ -197,7 +207,8 @@ export async function PageHenadleData(
                     ]
                 ],
                 profile.description || "",
-                [profile.name, "/@" + profile.handle, "@" + profile.handle, `https://beta-storage.vercel.app/${profile.storage_id}=s72-c0xff0f0f0f-no-rj`],
+                [profile.name, "/@" + profile.handle, "@" + profile.handle, `https://beta-storage.vercel.app/${profile.sid}=s72-c-no-rj`],
+                profile.base_color,
                 undefined,
                 D ? `${JSON.stringify([D, createHash("sha256").update(`${D}\n${process.env.PASS}`).digest("base64url")])}` : undefined
             ]

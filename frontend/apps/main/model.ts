@@ -5,9 +5,9 @@ import { app, CreateRequest, URL_MAST } from "./conf";
 import { L } from "./constructor";
 import "./model.scss"
 
-export function RenderModel(parent: HTMLDivElement, data: ModelInfo) {
+export function RenderModel(data: ModelInfo) {
 
-    const o = createElement("div", undefined, [
+    const o =
         createElement("div", { className: "UiModel" },
             [
                 createElement("div", { className: "UiModelContent" },
@@ -35,7 +35,7 @@ export function RenderModel(parent: HTMLDivElement, data: ModelInfo) {
                                     }, a[1].map((b) => {
                                         switch (b[0]) {
                                             case 0:
-                                                return createElement("input", { name: b[1], value: b[2] }, [])
+                                                return createElement("input", { name: b[1], value: b[2], autocomplete: "off", autofocus: true, autocorrect: false }, [])
                                             case 2:
                                                 return createElement("label", { htmlFor: b[2], textContent: b[1] }, [])
                                             case 1:
@@ -85,6 +85,6 @@ export function RenderModel(parent: HTMLDivElement, data: ModelInfo) {
                 click: e => window.history.back()
             }
         )
-    ], undefined, parent)
+    document.body.appendChild(o)
     return o
 }
