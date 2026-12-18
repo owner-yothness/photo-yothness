@@ -1023,6 +1023,71 @@ body[path="/"] [role=main] {
     }
 }
 
+@media (min-width: 601px) {
+    .UiGuide {
+        position: fixed;
+        z-index: 24;
+        top: calc(64px + env(safe-area-inset-top));
+        left: 0;
+        bottom: 0;
+        margin-top: 0;
+        box-sizing: border-box;
+        width: 240px;
+        padding: 12px 12px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        background: transparent;
+        border-right: 1px solid #8882;
+
+        a {
+            box-sizing: border-box;
+            width: calc(100% - 8px);
+            min-height: 52px;
+            flex: 0 0 52px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 4px;
+            padding: 0 8px;
+            border-radius: 12px;
+            white-space: nowrap;
+            font-size: 14px;
+            font-weight: 500;
+
+            &:not([selected]):hover {
+                background-color: #8881;
+            }
+        }
+
+        a i {
+            flex: 0 0 24px;
+            width: 24px;
+            margin: 12px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+
+    [role=main] {
+        margin-left: 240px;
+    }
+
+    body[path="/"] [role=main] {
+        max-width: min(calc(100vw - 304px), 600px);
+        margin-left: max(272px, calc(50vw - 180px)) !important;
+        margin-right: auto !important;
+    }
+}
+
 
 
 
