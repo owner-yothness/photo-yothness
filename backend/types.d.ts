@@ -26,7 +26,26 @@ export type DataPageRender = {
 
 export type DataPageRenderApplicationRow =
     [TypePost: 1 | 4, Src: string, Href: string, Aspact?: number, ChannelName?: string, Handle?: string] |
-    [TypePost: 3, Src: string, Href: string, Name: string, Color: number, Count: number] | [Cont: -1, ContinuationData: string]
+    [TypePost: 3, Src: string, Href: string, Name: string, Color: number, Count: number] |
+    [Cont: -1, ContinuationData: string] |
+    [TypeContinuation: 9, token: string]
+
+export type CreateScreenPost = {
+    id: string
+    imageSrc: string
+    description: string
+    authorName: string
+    authorHandle: string
+    authorProfileHref: string
+    postHref: string
+    createdAt: string
+}
+
+export type CreateScreenData = {
+    posts: CreateScreenPost[]
+    error: string | null
+}
+
 export type DataPageRenderApplication = [
     Null: "",
     ProtoPage: [Title: string, Description: string, Icon: string, Action: [Href: string, Title: string][]] | null,
@@ -62,9 +81,10 @@ export type DataPageRenderApplication = [
         ],
         Color: number,
         isAds?: boolean,
-        trackingData?: string
+        trackingData?: string,
+        InteractionCounts?: [LikeCount: number, DislikeCount: number]
     ] | null,
-    CreateScreen: [] | null,
+    CreateScreen: CreateScreenData | null,
     PageData: [
         Title: string,
         Description?: string

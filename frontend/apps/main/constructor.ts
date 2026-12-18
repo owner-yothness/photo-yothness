@@ -3,9 +3,11 @@ import { createElement } from "../shared/scripts/utils/document/create";
 import { querySelector, querySelectorAll } from "../shared/scripts/utils/document/selector";
 import { listen, unlisten } from "../shared/scripts/utils/events/simple";
 import { allEventForServerSizeRender, InicializeServerSizeRenderElement, refServerSizeRenderElement } from "../shared/scripts/utils/ssr/resolve";
-import { closeCaseOpen, OpenCanvas } from "./canvas";
+import { closeCaseOpen, OpenCanvas } from "./canvas/canvas";
+
 import { app, CreateRequest, URL_MAST } from "./conf";
 import { RenderModel } from "./model";
+import { createPostActions } from "./post.actions";
 
 function ColorLAST(V: number) {
     let D = "888888";
@@ -71,6 +73,15 @@ const update = (sk?: boolean) => {
         abort && abort.abort()
     } catch { }
 
+    const searchForm = refServerSizeRenderElement.fe as unknown as HTMLFormElement
+    const searchParams = new URLSearchParams(location.search)
+    const searchInput = searchForm.querySelector<HTMLInputElement>('input[name="q"]')
+    const searchSort = searchForm.querySelector<HTMLSelectElement>('select[name="sort"]')
+    if (searchInput && location.pathname === "/search") {
+        searchInput.value = searchParams.get("q") || ""
+    }
+    if (searchSort) searchSort.value = searchParams.get("sort") || "relevance"
+
     for (const element of next) {
         element.toggleAttribute("selected", location.pathname == element.pathname);
     }
@@ -120,6 +131,19 @@ for (const element of next) {
 listen(window, "popstate", () => {
     update();
 });
+const searchSortSelect = querySelector<HTMLSelectElement>(".UiSearchSort")
+if (searchSortSelect) {
+    listen(searchSortSelect, "change", () => {
+        if (location.pathname !== "/search" || !searchSortSelect.form) return
+        const params = new URLSearchParams()
+        new FormData(searchSortSelect.form).forEach((value, key) =>
+            params.set(key, String(value))
+        )
+        const target = `${searchSortSelect.form.action}?${params.toString()}`
+        window.history.pushState({ url: target }, document.title, target)
+        update()
+    })
+}
 Render(refServerSizeRenderElement.pma, JSON.parse(refServerSizeRenderElement.pma.getAttribute("jsdata") || "[]"))
 
 
@@ -233,6 +257,79 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
                     click: L
                 }
             ))
+        } else if (element[0] === 9 || element[0] === -1) {
+            const token = element[1]
+            let loading = false
+            let observer: IntersectionObserver | null = null
+            const loadMore = () => {
+                if (loading || !loadButton.isConnected) return
+                loading = true
+                loadButton.disabled = true
+                loadButton.textContent = "Loading more…"
+                observer?.disconnect()
+
+                const endpoint = new URL(URL_MAST.href)
+                endpoint.searchParams.set("cl", "1")
+                endpoint.searchParams.set("path", location.pathname)
+                const params = new URLSearchParams(location.search)
+                params.set("continuation", token)
+                params.set("t", app[1][0])
+                params.set("p", app[1][1])
+
+                const fail = (error: unknown) => {
+                    console.error("Failed to load feed continuation", error)
+                    if (!loadButton.isConnected) return
+                    loading = false
+                    loadButton.disabled = false
+                    loadButton.textContent = "Retry loading"
+                }
+
+                try {
+                    CreateRequest(endpoint.href)._send(params.toString(), (response) => {
+                        if (typeof response !== "string" || response.length < 6) {
+                            fail(new Error("Empty continuation response"))
+                            return
+                        }
+                        try {
+                            const payload = JSON.parse(
+                                "[" + response.slice(5) + "]"
+                            ) as [string, unknown]
+                            const nextPage = JSON.parse(
+                                payload[0]
+                            ) as DataPageRenderApplication
+                            if (!Array.isArray(nextPage[2])) {
+                                fail(new Error("Invalid continuation page"))
+                                return
+                            }
+                            observer?.disconnect()
+                            loadButton.remove()
+                            if (!el.isConnected) return
+                            DataFeed(el, nextPage[2])
+                        } catch (error) {
+                            fail(error)
+                        }
+                    })
+                } catch (error) {
+                    fail(error)
+                }
+            }
+            const loadButton = createElement(
+                "button",
+                {
+                    className: "FeedContinuation",
+                    textContent: "Load more",
+                    ariaLabel: "Load more feed content",
+                },
+                [],
+                { click: loadMore }
+            )
+            if (typeof IntersectionObserver !== "undefined") {
+                observer = new IntersectionObserver((entries) => {
+                    if (entries.some((entry) => entry.isIntersecting)) loadMore()
+                }, { rootMargin: "400px 0px" })
+                observer.observe(loadButton)
+            }
+            el.appendChild(loadButton)
         }
     }
 }
@@ -289,7 +386,7 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
     }
 
     if (location.pathname == "/create") {
-        OpenCanvas()
+        OpenCanvas(data[6])
     } else closeCaseOpen()
 
     if (data[9]) {
@@ -311,6 +408,14 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
         }
     }
     if (data[8]) {
+        const storyPostIds = (data[2] || [])
+        // @ts-ignore
+            .flatMap((row) => {
+                if (row[0] !== 1 || typeof row[2] !== "string") return []
+                const match = row[2].match(/^\/post\/([^/?#]+)$/)
+                return match ? [match[1]] : []
+            })
+            .slice(0, 4)
         const paddingEl = createElement("div")
         const Bg = createElement("div", { className: "Bg" })
         const el2 = data[8][2] ? createElement("a", {
@@ -331,6 +436,14 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                 el2,
                 createElement("div", {}, [
                     createElement("h1", { textContent: data[8][0] }),
+                    ...(storyPostIds.length
+                        ? [createElement("a", {
+                            className: "AlbumShareStory",
+                            href: `/create?r=${storyPostIds.map(encodeURIComponent).join(",")}`,
+                            textContent: "Share story",
+                            ariaLabel: "Create a story from the first four album photos",
+                        }, [], { click: L })]
+                        : []),
                 ]),
                 Bg
             ]
@@ -519,6 +632,10 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                                     {
                                         click: L
                                     }
+                                ),
+                                createPostActions(
+                                    String(data[5][0]),
+                                    data[5][7] || [0, 0]
                                 )
                             ]
                         )

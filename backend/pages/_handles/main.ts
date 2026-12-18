@@ -46,7 +46,18 @@ export async function PageHenadle(c: Context) {
     const userData = await L
 
     let title = (data[7][0] ? data[7][0] + " - " : "") + "Yothness"
-    let body = `<header class="UiHeader"><a jsnav href="/" class="lmg"><span>Yothness</span> Photo</a><form action="/search" jsaction="submit:fa" jsref="fe"><input autocomplete="off" autocorrect="off" placeholder="${I18N["u/search"]}" name="q"><button aria-label="${I18N["u/search"]}"><i>search</i></button></form>${userData? `<button class="use" jsmenu="${USER_DATA_UAA}"><img src="https://beta-storage.vercel.app/${userData.data?.profile}=s64-c-k-c0x00ffffff-no-rj"></button>`:`<button class="use" jsmenu="${USER_DATA_UAA}"><i>settings</i></button>`}</header><div class="UiGuide">` +
+    const sortValue = ["relevance", "newest", "popular"].indexOf(
+        url.searchParams.get("sort") || ""
+    ) !== -1 ? url.searchParams.get("sort") : "relevance"
+    const sortOptions = [
+        ["relevance", "Relevance"],
+        ["newest", "Newest"],
+        ["popular", "Most viewed"],
+    ].map(([value, label]) =>
+        `<option value="${value}"${sortValue === value ? " selected" : ""}>${label}</option>`
+    ).join("")
+    const searchValue = escapeHTML(url.searchParams.get("q") || "")
+    let body = `<header class="UiHeader"><a jsnav href="/" class="lmg"><span>Yothness</span> Photo</a><form action="/search" jsaction="submit:fa" jsref="fe"><input autocomplete="off" autocorrect="off" placeholder="${I18N["u/search"]}" name="q" value="${searchValue}"><select class="UiSearchSort" name="sort" aria-label="Sort search results">${sortOptions}</select><button aria-label="${I18N["u/search"]}"><i>search</i></button></form>${userData? `<button class="use" jsmenu="${USER_DATA_UAA}"><img src="https://beta-storage.vercel.app/${userData.data?.profile}=s64-c-k-c0x00ffffff-no-rj"></button>`:`<button class="use" jsmenu="${USER_DATA_UAA}"><i>settings</i></button>`}</header><div class="UiGuide">` +
         `<a jsnav href="/" aria-label="${I18N["u/home"]}"><i>home</i><span>${I18N["u/home"]}</span></a>` +
         `<a jsnav href="/feed"><i>explore</i><span>Feed</span></a>` +
         `<a jsnav href="/create" aria-label="${I18N["u/create"]}"><i>add</i><span>${I18N["u/create"]}</span></a>` +

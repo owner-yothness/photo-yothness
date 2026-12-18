@@ -1032,6 +1032,33 @@ body[path="/search"] .UiGrid {
     margin: 0 auto;
 }
 
+.UiSearchSort {
+    display: none;
+    max-width: 120px;
+    padding: 0 8px;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+body[path="/search"] .UiHeader form .UiSearchSort {
+    display: block;
+}
+
+.FeedContinuation {
+    display: block;
+    margin: 20px auto;
+    padding: 10px 20px;
+    border: 0;
+    border-radius: 999px;
+    color: inherit;
+    background: #8882;
+    font: inherit;
+    cursor: pointer;
+}
+
 .SearchUser {
     display: flex;
     align-items: center;
@@ -1103,4 +1130,53 @@ body[path="/search"] .UiGrid {
         font-size: 14px;
         font-weight: 500;
     }
+}
+
+.PostActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px;
+
+    button {
+        min-height: 36px;
+        padding: 6px 12px;
+        border: 1px solid #ffffff30;
+        border-radius: 999px;
+        color: inherit;
+        background: #ffffff12;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+
+        &[selected] {
+            border-color: #fff;
+            background: #ffffff2b;
+        }
+
+        &:disabled {
+            cursor: wait;
+            opacity: .6;
+        }
+    }
+
+    .PostActionStatus {
+        flex-basis: 100%;
+        min-height: 1em;
+        font-size: 12px;
+        opacity: .8;
+    }
+}
+
+.AlbumShareStory {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    margin: 8px 12px;
+    padding: 0 14px;
+    border-radius: 999px;
+    color: inherit;
+    background: #8882;
+    font-weight: 600;
+    text-decoration: none;
 }
