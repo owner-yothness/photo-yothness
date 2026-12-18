@@ -55,22 +55,51 @@ function button(text: string, onClick: (() => void), icon?: string) {
     })
 }
 
-function uploadStoryImage(editor: StoryEditor) {
+interface StoryUploadReply {
+    ok: boolean
+    error?: string
+    href?: string
+}
+
+function isStoryUploadReply(value: unknown): value is StoryUploadReply {
+    return typeof value === "object" && value !== null && "ok" in value && typeof value.ok === "boolean"
+}
+
+let uploadInProgress = false
+
+function uploadStoryImage(editor: StoryEditor, status: HTMLElement) {
+    if (uploadInProgress) return
+    uploadInProgress = true
+    status.textContent = "Preparing image..."
     void editor._createImageBlob().then((blob) => {
         const formData = new FormData()
         formData.append("image", blob, "story.png")
 
         const endpoint = new URL("/_/Run/Upload", location.origin)
+        endpoint.searchParams.set("authuser", new URLSearchParams(location.search).get("au") || "0")
         const request = CreateRequest(endpoint.href, {}, "json")
         request._send(formData, (response) => {
-            if (!response || response.ok !== true) {
+            if (!isStoryUploadReply(response) || !response.ok) {
                 console.error("Story image upload failed", response)
+                uploadInProgress = false
+                status.textContent = isStoryUploadReply(response)
+                    ? response.error || "Upload failed. Try again."
+                    : "Upload failed. Try again."
                 return
             }
-            console.log("Story image upload received", response)
+            if (!response.href || !/^\/post\/[A-Za-z0-9_-]+$/.test(response.href)) {
+                console.error("Story image upload returned an invalid post link")
+                uploadInProgress = false
+                status.textContent = "Upload completed, but the post link was invalid."
+                return
+            }
+            status.textContent = "Upload complete. Opening post..."
+            location.assign(response.href)
         })
     }).catch((error) => {
         console.error("Failed to prepare story image upload", error)
+        uploadInProgress = false
+        status.textContent = "Could not prepare the image for upload."
     })
 }
 
@@ -292,6 +321,7 @@ export function createToolbar(editor: StoryEditor) {
     ]))
 
 
+    const uploadStatus = createElement("span", { className: "UICanvasUploadStatus", role: "status" })
     nodes.push(createElement("div", {
         className: "UICanvasBottom"
     }, [
@@ -299,7 +329,8 @@ export function createToolbar(editor: StoryEditor) {
         button("Share", () => {
             void editor._share().catch((err) => console.error("Failed to share story image", err))
         }, "share"),
-        button("Upload", () => uploadStoryImage(editor), "upload"),
+        button("Upload", () => uploadStoryImage(editor, uploadStatus), "upload"),
+        uploadStatus,
     ]))
 
     return nodes

@@ -1,0 +1,75 @@
+import { UploadError } from "./errors"
+
+function getStorageConfig() {
+    const configuredUrl = process.env.SUPABASE_URL
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!configuredUrl || !serviceKey) {
+        throw new UploadError(503, "Image storage is not configured.")
+    }
+
+    let baseUrl: URL
+    try {
+        baseUrl = new URL(configuredUrl)
+    } catch {
+        throw new UploadError(503, "Image storage is unavailable.")
+    }
+    if (
+        (baseUrl.protocol !== "https:" && baseUrl.protocol !== "http:") ||
+        baseUrl.username ||
+        baseUrl.password ||
+        baseUrl.search ||
+        baseUrl.hash ||
+        (baseUrl.protocol === "http:" &&
+            baseUrl.hostname !== "localhost" &&
+            baseUrl.hostname !== "127.0.0.1" &&
+            baseUrl.hostname !== "[::1]")
+    ) {
+        throw new UploadError(503, "Image storage is unavailable.")
+    }
+    return { baseUrl: baseUrl.origin, serviceKey }
+}
+
+function objectUrl(storageKey: string) {
+    const { baseUrl } = getStorageConfig()
+    return `${baseUrl}/storage/v1/object/imgs/${encodeURIComponent(storageKey)}`
+}
+
+export async function storeImage(storageKey: string, buffer: Buffer, contentType: string) {
+    const { serviceKey } = getStorageConfig()
+    try {
+        const response = await fetch(objectUrl(storageKey), {
+            method: "POST",
+            headers: {
+                apikey: serviceKey,
+                Authorization: `Bearer ${serviceKey}`,
+                "Content-Type": contentType,
+                "x-upsert": "false",
+                "cache-control": "31536000",
+            },
+            body: new Blob([Uint8Array.from(buffer)], { type: contentType }),
+            redirect: "error",
+        })
+        if (!response.ok) {
+            throw new UploadError(502, "Image storage could not save the image.")
+        }
+    } catch (error) {
+        if (error instanceof UploadError) throw error
+        console.error("Supabase image storage request failed", error)
+        throw new UploadError(502, "Image storage is unavailable.")
+    }
+}
+
+export async function removeImage(storageKey: string) {
+    const { serviceKey } = getStorageConfig()
+    const response = await fetch(objectUrl(storageKey), {
+        method: "DELETE",
+        headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+        },
+        redirect: "error",
+    })
+    if (!response.ok) {
+        throw new Error(`Supabase object removal returned HTTP ${response.status}`)
+    }
+}

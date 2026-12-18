@@ -4,8 +4,8 @@ import { AUTH_HOST, IMAGE_FAVICON_MAIN, STATIC_PATH, USER_DATA_UAA } from "../..
 import Lang from "../../internationalization/language.json"
 import version from "../../../out.json";
 import escapeHTML from "escape-html";
-import { PageHenadleData } from "../../infra/api/main.data";
-import { Auth$getDataLoginData } from "../../infra/api/auth";
+import { PageHenadleData } from "../../domains/pages/data";
+import { Auth$getDataLoginData } from "../../domains/auth/api";
 import { URLSearchParams } from "node:url";
 
 const LANG_LIST = Object.keys(Lang);

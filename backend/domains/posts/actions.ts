@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import { getDatabase } from "../../databases/sql";
-import { Auth$getDataLoginData } from "./auth";
+import { Auth$getDataLoginData } from "../auth/api";
 
 type PostAction = "status" | "like" | "dislike" | "repost"
 

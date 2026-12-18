@@ -1,5 +1,5 @@
-import { createElement } from "../shared/scripts/utils/document/create"
-import { CreateRequest } from "./conf"
+import { createElement } from "../../shared/scripts/utils/document/create"
+import { CreateRequest } from "../conf"
 
 interface PostActionReply {
     ok: boolean

@@ -74,20 +74,20 @@ export async function OpenCanvas(data: CreateScreenData | null = null) {
     document.body.appendChild(root)
     await fadeIn(root)
     const hint = root.querySelector<HTMLDivElement>(".UICanvasHint")
-    if (data?.error) {
+    if (data?.[1]) {
         if (hint) {
-            hint.textContent = data.error
+            hint.textContent = data[1]
             hint.hidden = false
         }
         return
     }
-    if (data?.posts.length) {
+    if (data?.[0].length) {
         if (hint) {
             hint.textContent = "Loading selected posts..."
             hint.hidden = false
         }
         try {
-            await editor!._loadPosts(data.posts)
+            await editor!._loadPosts(data[0])
         } catch (error) {
             console.error("Failed to load selected posts into the canvas", error)
             if (hint) {

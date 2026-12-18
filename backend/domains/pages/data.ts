@@ -3,9 +3,9 @@ import Lang from "../../internationalization/language.json"
 import { CreateScreenPost, DataPageRenderApplication } from "../../types";
 import { getDatabase } from "../../databases/sql";
 import { AUTH_HOST } from "../../constants";
-import { Auth$getDataLoginData } from "./auth";
+import { Auth$getDataLoginData } from "../auth/api";
 import { createHash, randomBytes } from "crypto";
-import { ContinuationDynamic } from "../protobuf/_types";
+import { ContinuationDynamic } from "../../infra/protobuf/_types";
 
 interface SearchContinuation {
     entries: string[]
@@ -232,9 +232,9 @@ export async function PageHenadleData(
             const ids = [...new Set(requestedIds.split(",").map((id) => id.trim()))]
             const invalidId = ids.some((id) => !/^[A-Za-z0-9_-]{1,128}$/.test(id))
             if (invalidId) {
-                data[6] = { posts: [], error: "The post list contains an invalid ID." }
+                data[6] = [[], "The post list contains an invalid ID."]
             } else if (ids.length > 9) {
-                data[6] = { posts: [], error: "Select up to 9 posts at a time." }
+                data[6] = [[], "Select up to 9 posts at a time."]
             } else {
                 const database = getDatabase()
                 const posts = await database`
@@ -252,20 +252,17 @@ export async function PageHenadleData(
                     WHERE p.id::text = ANY(${database.array(ids)}::text[])
                     ORDER BY array_position(${database.array(ids)}::text[], p.id::text)
                 `
-                const createPosts: CreateScreenPost[] = posts.map((post) => ({
-                    id: String(post.id),
-                    imageSrc: String(post.imageSrc),
-                    description: String(post.description),
-                    authorName: String(post.authorName),
-                    authorHandle: String(post.authorHandle),
-                    authorProfileHref: String(post.authorProfileHref),
-                    postHref: String(post.postHref),
-                    createdAt: String(post.createdAt),
-                }))
-                data[6] = {
-                    posts: createPosts,
-                    error: createPosts.length ? null : "No posts were found for those IDs.",
-                }
+                const createPosts: CreateScreenPost[] = posts.map((post): CreateScreenPost => [
+                    String(post.id),
+                    String(post.imageSrc),
+                    String(post.description),
+                    String(post.authorName),
+                    String(post.authorHandle),
+                    String(post.authorProfileHref),
+                    String(post.postHref),
+                    String(post.createdAt),
+                ])
+                data[6] = [createPosts, createPosts.length ? null : "No posts were found for those IDs."]
             }
         } else {
             data[6] = null

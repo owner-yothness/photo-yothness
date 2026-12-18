@@ -7,7 +7,7 @@ import { closeCaseOpen, OpenCanvas } from "./canvas/canvas";
 
 import { app, CreateRequest, URL_MAST } from "./conf";
 import { RenderModel } from "./model";
-import { createPostActions } from "./post.actions";
+import { createPostActions } from "./post/actions";
 
 function ColorLAST(V: number) {
     let D = "888888";

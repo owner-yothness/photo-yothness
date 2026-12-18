@@ -67,8 +67,8 @@ function gridCell(index: number, count: number, width: number, height: number) {
 }
 
 function postLabel(post: CreateScreenPost, maxLength: number) {
-    const name = post.authorName || "Yothness creator"
-    const handle = post.authorHandle ? ` · @${post.authorHandle}` : ""
+    const name = post[3] || "Yothness creator"
+    const handle = post[4] ? ` · @${post[4]}` : ""
     const label = `${name}${handle}`
     return label.length > maxLength ? `${label.slice(0, maxLength - 1)}…` : label
 }
@@ -131,7 +131,7 @@ export class StoryEditor {
         let gridBitmap: ImageBitmap | null = null
         try {
             for (const post of posts) {
-                bitmaps.push(await loadImageBitmapFromUrl(post.imageSrc, this._renderer._maxTextureSize))
+                bitmaps.push(await loadImageBitmapFromUrl(post[1], this._renderer._maxTextureSize))
             }
 
             const bitmap = posts.length === 1
@@ -172,7 +172,7 @@ export class StoryEditor {
                     id,
                     kind: "link",
                     text: postLabel(post, maxLength),
-                    url: post.postHref,
+                    url: post[6],
                     fontFamily: "Arial",
                     fontSize,
                     color: "#222222",
@@ -182,22 +182,22 @@ export class StoryEditor {
             })
             this._exportMetadata = {
                 description: posts.length === 1
-                    ? posts[0].description || `Photo by ${posts[0].authorName}`
+                    ? posts[0][2] || `Photo by ${posts[0][3]}`
                     : `Grid composed from ${posts.length} Yothness posts`,
                 artist: [...new Set(posts.map((post) =>
-                    post.authorHandle ? `@${post.authorHandle}` : post.authorName
+                    post[4] ? `@${post[4]}` : post[3]
                 ))].join(", "),
                 comment: [
                     "Sources:",
                     ...posts.map((post) =>
-                        `${new URL(post.postHref, location.origin).href} | ${new URL(post.authorProfileHref, location.origin).href}`
+                        `${new URL(post[6], location.origin).href} | ${new URL(post[5], location.origin).href}`
                     ),
                     "",
                     ...posts.map((post) => [
-                        post.authorName,
-                        post.authorHandle ? `@${post.authorHandle}` : "",
-                        post.description.slice(0, 100),
-                        `Posted: ${post.createdAt}`,
+                        post[3],
+                        post[4] ? `@${post[4]}` : "",
+                        post[2].slice(0, 100),
+                        `Posted: ${post[7]}`,
                     ].filter(Boolean).join("\n")),
                 ].join("\n"),
             }

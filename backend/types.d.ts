@@ -30,21 +30,18 @@ export type DataPageRenderApplicationRow =
     [Cont: -1, ContinuationData: string] |
     [TypeContinuation: 9, token: string]
 
-export type CreateScreenPost = {
-    id: string
-    imageSrc: string
-    description: string
-    authorName: string
-    authorHandle: string
-    authorProfileHref: string
-    postHref: string
+export type CreateScreenPost = [
+    id: string,
+    imageSrc: string,
+    description: string,
+    authorName: string,
+    authorHandle: string,
+    authorProfileHref: string,
+    postHref: string,
     createdAt: string
-}
+]
 
-export type CreateScreenData = {
-    posts: CreateScreenPost[]
-    error: string | null
-}
+export type CreateScreenData = [posts: CreateScreenPost[], error: string | null]
 
 export type DataPageRenderApplication = [
     Null: "",

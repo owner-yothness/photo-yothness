@@ -1,11 +1,11 @@
 import { Context } from "hono";
-import { UserDataLogin } from "../protobuf/config";
+import { UserDataLogin } from "../../infra/protobuf/config";
 import { createHash, timingSafeEqual } from "crypto";
 import { getDatabase } from "../../databases/sql";
 import { CookieOptions } from "hono/utils/cookie";
 import { isDev } from "../../constants";
 import { getCookie, getSignedCookie, setCookie, setSignedCookie } from "hono/cookie";
-import { UsersLoggedData } from "../protobuf/_types";
+import { UsersLoggedData } from "../../infra/protobuf/_types";
 
 type LoginUser = UserDataLogin["users"][0];
 

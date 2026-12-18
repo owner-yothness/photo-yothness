@@ -16,11 +16,12 @@ import { getDatabase } from "../databases/sql";
 
 import { ContinuationDynamic } from "./protobuf/_types";
 import { PageErr } from "./err.page";
-import { PageHenadleData } from "./api/main.data";
-import { handlePostAction } from "./api/post.actions";
+import { PageHenadleData } from "../domains/pages/data";
+import { handlePostAction } from "../domains/posts/actions";
+import { handleImageUpload } from "../domains/uploads/handler";
 import { createHash, randomBytes } from "crypto";
 import { read } from "fs";
-import { Auth$getDataLoginData, Auth$setDataLoginDataByCookie } from "./api/auth";
+import { Auth$getDataLoginData, Auth$setDataLoginDataByCookie } from "../domains/auth/api";
 
 
 
@@ -48,40 +49,7 @@ Application.get("/handle_login", async c => {
 
 })
 const ONE_DAY = 7 * 24 * 60 * 60 * 1000;
-Application.post("/_/Run/Upload", async (c) => {
-    const userIndex = Number(c.req.query("authuser") || c.req.query("au") || "0")
-    const user = await Auth$getDataLoginData(c, userIndex)
-    if (!user) return c.json({ ok: false, error: "Unauthorized" }, 401)
-
-    const contentLength = Number(c.req.header("content-length") || 0)
-    if (contentLength > 30 * 1024 * 1024) {
-        return c.json({ ok: false, error: "Image is too large" }, 413)
-    }
-
-    let form: FormData
-    try {
-        form = await c.req.formData()
-    } catch (error) {
-        console.error("Invalid image upload request", error)
-        return c.json({ ok: false, error: "Invalid multipart upload" }, 400)
-    }
-
-    const image = form.get("image")
-    if (!image || typeof image === "string" || !image.type.startsWith("image/")) {
-        return c.json({ ok: false, error: "An image file is required" }, 400)
-    }
-    if (image.size > 30 * 1024 * 1024) {
-        return c.json({ ok: false, error: "Image is too large" }, 413)
-    }
-
-    console.log("Story image upload received", {
-        userId: user.user_id,
-        filename: image.name.replace(/[\r\n]/g, ""),
-        contentType: image.type,
-        size: image.size,
-    })
-    return c.json({ ok: true, logged: true }, 202)
-})
+Application.post("/_/Run/Upload", handleImageUpload)
 
 Application.post("/_/Run/PostAction", handlePostAction)
 
