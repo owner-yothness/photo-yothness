@@ -7,7 +7,7 @@ declare global {
         yva: [
             HOST_LING: string,
             XSR: [string, string],
-
+            I18N: Record<string, string>,
         ]
     }
 }

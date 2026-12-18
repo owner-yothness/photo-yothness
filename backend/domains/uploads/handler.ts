@@ -1,4 +1,5 @@
 import type { Context } from "hono"
+import Lang from "../../internationalization/language.json"
 import { Auth$getDataLoginData } from "../auth/api"
 import { UploadError } from "./errors"
 import { uploadPhoto } from "./service"
@@ -6,9 +7,11 @@ import { uploadPhoto } from "./service"
 const MAX_UPLOAD_BYTES = 30 * 1024 * 1024
 
 export async function handleImageUpload(c: Context) {
+    const hl = c.req.query("hl") || "en"
+    const I18N = { ...Lang.en, ...Lang[hl as keyof typeof Lang] }
     const userIndex = Number(c.req.query("authuser") || c.req.query("au") || "0")
     if (!Number.isSafeInteger(userIndex) || userIndex < 0) {
-        return c.json({ ok: false, error: "Invalid user index." }, 400)
+        return c.json({ ok: false, error: I18N["upload.invalid_user"] }, 400)
     }
 
     let user
@@ -16,17 +19,17 @@ export async function handleImageUpload(c: Context) {
         user = await Auth$getDataLoginData(c, userIndex)
     } catch (error) {
         console.error("Image upload authentication failed", error)
-        return c.json({ ok: false, error: "Authentication is unavailable." }, 500)
+        return c.json({ ok: false, error: I18N["upload.auth_unavailable"] }, 500)
     }
-    if (!user) return c.json({ ok: false, error: "Unauthorized" }, 401)
+    if (!user) return c.json({ ok: false, error: I18N["upload.unauthorized"] }, 401)
 
     const contentLengthHeader = c.req.header("content-length")
     const contentLength = contentLengthHeader ? Number(contentLengthHeader) : 0
     if (!Number.isFinite(contentLength)) {
-        return c.json({ ok: false, error: "Invalid content length." }, 400)
+        return c.json({ ok: false, error: I18N["upload.invalid_content_length"] }, 400)
     }
     if (contentLength > MAX_UPLOAD_BYTES) {
-        return c.json({ ok: false, error: "Image is too large." }, 413)
+        return c.json({ ok: false, error: I18N["upload.too_large"] }, 413)
     }
 
     let form: FormData
@@ -34,15 +37,15 @@ export async function handleImageUpload(c: Context) {
         form = await c.req.formData()
     } catch (error) {
         console.error("Invalid image upload request", error)
-        return c.json({ ok: false, error: "Invalid multipart upload." }, 400)
+        return c.json({ ok: false, error: I18N["upload.invalid_request"] }, 400)
     }
 
     const image = form.get("image")
     if (!image || typeof image === "string") {
-        return c.json({ ok: false, error: "An image file is required." }, 400)
+        return c.json({ ok: false, error: I18N["upload.image_required"] }, 400)
     }
     if (image.size > MAX_UPLOAD_BYTES) {
-        return c.json({ ok: false, error: "Image is too large." }, 413)
+        return c.json({ ok: false, error: I18N["upload.too_large"] }, 413)
     }
 
     try {
@@ -50,9 +53,10 @@ export async function handleImageUpload(c: Context) {
         return c.json({ ok: true, ...result }, 201)
     } catch (error) {
         if (error instanceof UploadError) {
-            return c.json({ ok: false, error: error.message }, error.status)
+            const key = error.message as keyof typeof Lang.en
+            return c.json({ ok: false, error: I18N[key] || Lang.en[key] }, error.status)
         }
         console.error("Image upload failed", error)
-        return c.json({ ok: false, error: "Image upload failed." }, 500)
+        return c.json({ ok: false, error: I18N["upload.failed"] }, 500)
     }
 }

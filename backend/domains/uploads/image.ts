@@ -22,7 +22,7 @@ export async function inspectImage(buffer: Buffer) {
             metadata.width * metadata.height > MAX_IMAGE_PIXELS ||
             (metadata.pages || 1) > 1
         ) {
-            throw new UploadError(415, "Unsupported or invalid image.")
+            throw new UploadError(415, "upload.invalid_image")
         }
 
         const { data, info } = await sharp(buffer, options)
@@ -33,7 +33,7 @@ export async function inspectImage(buffer: Buffer) {
             .toBuffer({ resolveWithObject: true })
 
         if (info.channels !== 3 || data.length < 3) {
-            throw new UploadError(415, "Unsupported or invalid image.")
+            throw new UploadError(415, "upload.invalid_image")
         }
 
         const colors = new Map<number, number>()
@@ -61,6 +61,6 @@ export async function inspectImage(buffer: Buffer) {
         }
     } catch (error) {
         if (error instanceof UploadError) throw error
-        throw new UploadError(415, "Unsupported or invalid image.")
+        throw new UploadError(415, "upload.invalid_image")
     }
 }

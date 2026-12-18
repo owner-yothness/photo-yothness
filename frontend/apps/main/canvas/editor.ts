@@ -2,6 +2,7 @@ import type { CreateScreenPost } from "../../../../backend/types"
 import { getStorySize, STORY_HEIGHT, STORY_WIDTH } from "./config"
 import { exportCanvas } from "./export"
 import { StoryRenderer } from "./renderer"
+import { i18n } from "../conf"
 import { loadImageBitmap, loadImageBitmapFromUrl } from "./image"
 import {
     DEFAULT_STATE,
@@ -67,7 +68,7 @@ function gridCell(index: number, count: number, width: number, height: number) {
 }
 
 function postLabel(post: CreateScreenPost, maxLength: number) {
-    const name = post[3] || "Yothness creator"
+    const name = post[3] || i18n("canvas.creator.default")
     const handle = post[4] ? ` · @${post[4]}` : ""
     const label = `${name}${handle}`
     return label.length > maxLength ? `${label.slice(0, maxLength - 1)}…` : label
@@ -188,7 +189,7 @@ export class StoryEditor {
                     post[4] ? `@${post[4]}` : post[3]
                 ))].join(", "),
                 comment: [
-                    "Sources:",
+                    i18n("canvas.metadata.sources") + ":",
                     ...posts.map((post) =>
                         `${new URL(post[6], location.origin).href} | ${new URL(post[5], location.origin).href}`
                     ),
@@ -284,7 +285,7 @@ export class StoryEditor {
                 {
                     id,
                     kind: "text",
-                    text: "Enter Text",
+                    text: i18n("canvas.default_text"),
                     fontFamily: "Arial",
                     fontSize: 72,
                     color: "#ffffff",
@@ -308,7 +309,7 @@ export class StoryEditor {
                 {
                     id,
                     kind: "link",
-                    text: "Open link",
+                    text: i18n("canvas.default_link"),
                     url: "https://instagram.com",
                     fontFamily: "Arial",
                     fontSize: 32,
@@ -371,8 +372,8 @@ export class StoryEditor {
             const file = new File([blob], "story.png", { type: "image/png" })
             const shareData: ShareData = {
                 files: [file],
-                title: "Story image",
-                text: "Shared from Yothness Photo",
+                title: i18n("canvas.share.title"),
+                text: i18n("canvas.share.description"),
             }
             if (
                 typeof navigator.share === "function" &&

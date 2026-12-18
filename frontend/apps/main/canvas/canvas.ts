@@ -6,6 +6,7 @@ import { STORY_HEIGHT, STORY_WIDTH } from "./config"
 import { StoryEditor } from "./editor"
 import { pickImageFile } from "./image"
 import { createToolbar } from "./toolbar"
+import { i18n } from "../conf"
 import type { CreateScreenData } from "../../../../backend/types"
 
 let root: HTMLDivElement = null!
@@ -43,13 +44,13 @@ function build() {
         editor = new StoryEditor(canvas, textCanvas, activeTextCanvas)
     } catch (err) {
         console.error(err)
-        root.textContent = "Your browser does not support WebGL2: the editor will not work."
+        root.textContent = i18n("canvas.webgl.unsupported")
         return
     }
 
     const hint = createElement(
         "div",
-        { className: "UICanvasHint", textContent: "Drag an image or click to open" },
+        { className: "UICanvasHint", textContent: i18n("canvas.hint") },
         [],
         { click: () => pickImageFile((file) => editor!._loadFile(file)) }
     )
@@ -83,7 +84,7 @@ export async function OpenCanvas(data: CreateScreenData | null = null) {
     }
     if (data?.[0].length) {
         if (hint) {
-            hint.textContent = "Loading selected posts..."
+            hint.textContent = i18n("canvas.loading_posts")
             hint.hidden = false
         }
         try {
@@ -91,7 +92,7 @@ export async function OpenCanvas(data: CreateScreenData | null = null) {
         } catch (error) {
             console.error("Failed to load selected posts into the canvas", error)
             if (hint) {
-                hint.textContent = "Could not load the selected posts. Try again later."
+                hint.textContent = i18n("canvas.loading_posts.failed")
                 hint.hidden = false
             }
         }

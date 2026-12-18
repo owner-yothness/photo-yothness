@@ -52,7 +52,16 @@ export type DataPageRenderApplication = [
     HeaderUserChannel: null | [
         ProfileImage: [Src: string, Alt: string, HrefLink?: string, IsOwn?: boolean, isBig?: boolean],
         Details: [Title: string, DetalisInfo: Array<[Text: string, Id?: string, Icon?: string]>],
-        Actions: Array<[Text: string, Style: "H" | "B", Icon: string | null, RightIcon: string | null, ServerData: [DoReq: 1, Data: string] | [DoOpen: 0, Src: string], ToggleData?: [Text: string, Style: "H" | "B", Icon: string | null, RightIcon: string | null, ServerData: [DoReq: 1, Data: string] | [DoOpen: 0, Src: string]]]>,
+        Actions: Array<[
+            Text: string,
+            Style: "H" | "B",
+            Icon: string | null,
+            RightIcon: string | null,
+            ServerData: [DoReq: 1, Data: string] | [DoOpen: 0, Src: string],
+            ToggleData?: [Text: string, Style: "H" | "B", Icon: string | null, RightIcon: string | null, ServerData: [DoReq: 1, Data: string] | [DoOpen: 0, Src: string]] | null,
+            Action?: "follow",
+            IsFollowing?: boolean
+        ]>,
         BottomBar?: Array<[Text: string, Href: string, Icon?: string]> | null
     ],
     AboutPage: Array<

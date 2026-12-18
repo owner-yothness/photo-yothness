@@ -5,7 +5,7 @@ import { listen, unlisten } from "../shared/scripts/utils/events/simple";
 import { allEventForServerSizeRender, InicializeServerSizeRenderElement, refServerSizeRenderElement } from "../shared/scripts/utils/ssr/resolve";
 import { closeCaseOpen, OpenCanvas } from "./canvas/canvas";
 
-import { app, CreateRequest, URL_MAST } from "./conf";
+import { app, CreateRequest, i18n, URL_MAST } from "./conf";
 import { RenderModel } from "./model";
 import { createPostActions } from "./post/actions";
 
@@ -18,6 +18,88 @@ function ColorLAST(V: number) {
         }
     }
     return "#" + D
+}
+
+interface ProfileActionReply {
+    ok: boolean
+    error?: string
+    followed?: boolean
+    subscriptions?: number
+}
+
+function isProfileActionReply(value: unknown): value is ProfileActionReply {
+    return typeof value === "object" && value !== null && "ok" in value
+}
+
+function createFollowButton(
+    profileId: string,
+    isFollowing: boolean,
+    subscriptionCount: HTMLSpanElement,
+    status: HTMLSpanElement
+) {
+    let following = isFollowing
+    let busy = false
+    const label = createElement("span", {
+        textContent: following ? i18n("u/followed") : i18n("u/follow"),
+    })
+    const button = createElement("button", {
+        type: "button",
+        className: "UiButton StyleButton",
+    }, [label]) as HTMLButtonElement
+
+    const render = () => {
+        label.textContent = following ? i18n("u/followed") : i18n("u/follow")
+        button.classList.toggle("StyleButtonH", !following)
+        button.classList.toggle("StyleButtonB", following)
+        button.setAttribute("aria-pressed", String(following))
+    }
+
+    const finish = (reply: ProfileActionReply | null) => {
+        busy = false
+        button.disabled = false
+        button.removeAttribute("aria-busy")
+        if (!reply?.ok) {
+            status.textContent = reply?.error || i18n("profile.follow.unavailable")
+            return
+        }
+
+        following = reply.followed === true
+        if (typeof reply.subscriptions === "number") {
+            subscriptionCount.textContent = String(reply.subscriptions)
+        }
+        status.textContent = ""
+        render()
+    }
+
+    button.addEventListener("click", () => {
+        if (busy) return
+        busy = true
+        button.disabled = true
+        button.setAttribute("aria-busy", "true")
+        status.textContent = ""
+
+        const body = new FormData()
+        body.set("action", following ? "unfollow" : "follow")
+        body.set("profileId", profileId)
+        const endpoint = new URL("/_/Run/ProfileAction", location.origin)
+        endpoint.searchParams.set(
+            "authuser",
+            new URLSearchParams(location.search).get("au") || "0"
+        )
+        endpoint.searchParams.set("hl", app[0])
+
+        try {
+            CreateRequest(endpoint.href, {}, "json")._send(body, (response) => {
+                finish(isProfileActionReply(response) ? response : null)
+            })
+        } catch (error) {
+            console.error("Failed to send profile action", error)
+            finish(null)
+        }
+    })
+
+    render()
+    return button
 }
 
 export function L(e: Event, el: HTMLAnchorElement) {
@@ -172,9 +254,9 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
                 scroll: scrollFn,
                 scrolled: scrollFn,
             })
-            E.appendChild(createElement("button", { className: "UIGridRowBL", ariaLabel: "Scroll to Left" }, [createElement("i", { textContent: "\ue5cb" })], { click: () => (elC.scrollBy({ left: -200, behavior: "smooth" }), setTimeout(scrollFn, 320)) }))
+            E.appendChild(createElement("button", { className: "UIGridRowBL", ariaLabel: i18n("feed.scroll_left") }, [createElement("i", { textContent: "\ue5cb" })], { click: () => (elC.scrollBy({ left: -200, behavior: "smooth" }), setTimeout(scrollFn, 320)) }))
             DataFeed(elC, element[2])
-            E.appendChild(createElement("button", { className: "UIGridRowBR", ariaLabel: "Scroll to Right" }, [createElement("i", { textContent: "\ue5cc" })], { click: () => (elC.scrollBy({ left: 200, behavior: "smooth" }), setTimeout(scrollFn, 320)) }))
+            E.appendChild(createElement("button", { className: "UIGridRowBR", ariaLabel: i18n("feed.scroll_right") }, [createElement("i", { textContent: "\ue5cc" })], { click: () => (elC.scrollBy({ left: 200, behavior: "smooth" }), setTimeout(scrollFn, 320)) }))
 
             el.appendChild(E)
             listen(window, "resize", scrollFn)
@@ -265,7 +347,7 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
                 if (loading || !loadButton.isConnected) return
                 loading = true
                 loadButton.disabled = true
-                loadButton.textContent = "Loading more…"
+                loadButton.textContent = i18n("feed.loading_more")
                 observer?.disconnect()
 
                 const endpoint = new URL(URL_MAST.href)
@@ -281,7 +363,7 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
                     if (!loadButton.isConnected) return
                     loading = false
                     loadButton.disabled = false
-                    loadButton.textContent = "Retry loading"
+                    loadButton.textContent = i18n("feed.retry_loading")
                 }
 
                 try {
@@ -317,8 +399,8 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
                 "button",
                 {
                     className: "FeedContinuation",
-                    textContent: "Load more",
-                    ariaLabel: "Load more feed content",
+                    textContent: i18n("feed.load_more"),
+                    ariaLabel: i18n("feed.load_more.aria"),
                 },
                 [],
                 { click: loadMore }
@@ -440,8 +522,8 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                         ? [createElement("a", {
                             className: "AlbumShareStory",
                             href: `/create?r=${storyPostIds.map(encodeURIComponent).join(",")}`,
-                            textContent: "Share story",
-                            ariaLabel: "Create a story from the first four album photos",
+                            textContent: i18n("album.share_story"),
+                            ariaLabel: i18n("album.share_story.aria"),
                         }, [], { click: L })]
                         : []),
                 ]),
@@ -460,6 +542,11 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
 
     }
     if (data[3]) {
+        let subscriptionCount: HTMLSpanElement = null!
+        const followStatus = createElement("span", {
+            className: "UiProfileActionStatus",
+            role: "status",
+        }) as HTMLSpanElement
         el.appendChild(createElement("div", {
             className: "UiHeaderUser"
         },
@@ -487,26 +574,45 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                                 createElement("h1", { textContent: data[3][1][0] }),
                                 createElement("div",
                                     {},
-                                    data[3][1][1].map(e => createElement("span", {}, [
-                                        createElement("i", { textContent: e[2] }),
-                                        createElement("span", { textContent: e[0] })
-                                    ]))
+                                    data[3][1][1].map((e, index) => {
+                                        const value = createElement("span", {
+                                            textContent: e[0],
+                                        }) as HTMLSpanElement
+                                        if (index === 0) subscriptionCount = value
+                                        return createElement("span", {}, [
+                                            createElement("i", { textContent: e[2] }),
+                                            value,
+                                        ])
+                                    })
                                 ),
                                 createElement("div",
                                     {},
-                                    data[3][2].map(e => createElement(e[4][0] == 0 ? "a" : "button", {
-                                        className: "UiButton StyleButton" + (e[1]),
-                                        // @ts-ignore
-                                        href: e[4][1]
-                                    }, [
-                                        createElement("i", { textContent: e[2] || "" }),
-                                        createElement("span", { textContent: e[0] }),
-                                        createElement("i", { textContent: e[3] || "" }),
-                                    ],
-                                        {
-                                            // @ts-ignore
-                                            click: (e[4][0] == 0 ? L : () => void 0) as any
-                                        }))
+                                    [
+                                        ...data[3][2].map(e => {
+                                            if (e[6] === "follow" && e[4][0] === 1) {
+                                                return createFollowButton(
+                                                    e[4][1],
+                                                    e[7] === true,
+                                                    subscriptionCount,
+                                                    followStatus
+                                                )
+                                            }
+                                            return createElement(e[4][0] == 0 ? "a" : "button", {
+                                                className: "UiButton StyleButton" + (e[1]),
+                                                // @ts-ignore
+                                                href: e[4][1]
+                                            }, [
+                                                createElement("i", { textContent: e[2] || "" }),
+                                                createElement("span", { textContent: e[0] }),
+                                                createElement("i", { textContent: e[3] || "" }),
+                                            ],
+                                                {
+                                                    // @ts-ignore
+                                                    click: (e[4][0] == 0 ? L : () => void 0) as any
+                                                })
+                                        }),
+                                        followStatus,
+                                    ]
                                 ),
                             ]
                         ),

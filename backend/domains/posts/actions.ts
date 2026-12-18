@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import { getDatabase } from "../../databases/sql";
+import Lang from "../../internationalization/language.json";
 import { Auth$getDataLoginData } from "../auth/api";
 
 type PostAction = "status" | "like" | "dislike" | "repost"
@@ -9,12 +10,14 @@ function isPostAction(value: FormDataEntryValue | null): value is PostAction {
 }
 
 export async function handlePostAction(c: Context) {
+    const hl = c.req.query("hl") || "en"
+    const I18N = { ...Lang.en, ...Lang[hl as keyof typeof Lang] }
     let form: FormData
     try {
         form = await c.req.formData()
     } catch (error) {
         console.error("Invalid post action request", error)
-        return c.json({ ok: false, error: "Invalid request body" }, 400)
+        return c.json({ ok: false, error: I18N["post.invalid_body"] }, 400)
     }
 
     const action = form.get("action")
@@ -27,7 +30,7 @@ export async function handlePostAction(c: Context) {
         !Number.isSafeInteger(userIndex) ||
         userIndex < 0
     ) {
-        return c.json({ ok: false, error: "Invalid post action" }, 400)
+        return c.json({ ok: false, error: I18N["post.invalid_action"] }, 400)
     }
 
     const user = await Auth$getDataLoginData(c, userIndex)
@@ -43,7 +46,7 @@ export async function handlePostAction(c: Context) {
                     FROM photography.photo p
                     WHERE p.id::text = ${postId}
                 `
-                if (!post) return c.json({ ok: false, error: "Post not found" }, 404)
+                if (!post) return c.json({ ok: false, error: I18N["post.not_found"] }, 404)
                 return c.json({
                     ok: true,
                     likes: Number(post.likes),
@@ -73,7 +76,7 @@ export async function handlePostAction(c: Context) {
                 FROM photography.photo p
                 WHERE p.id::text = ${postId}
             `
-            if (!post) return c.json({ ok: false, error: "Post not found" }, 404)
+            if (!post) return c.json({ ok: false, error: I18N["post.not_found"] }, 404)
             return c.json({
                 ok: true,
                 likes: Number(post.likes),
@@ -84,7 +87,7 @@ export async function handlePostAction(c: Context) {
             })
         }
 
-        if (!user) return c.json({ ok: false, error: "Sign in to use post actions" }, 401)
+        if (!user) return c.json({ ok: false, error: I18N["post.signin_required"] }, 401)
         const result = await database.begin(async (transaction) => {
             const [post] = await transaction`
                 SELECT id::text AS id
@@ -179,10 +182,10 @@ export async function handlePostAction(c: Context) {
             }
         })
 
-        if (result.notFound) return c.json({ ok: false, error: "Post not found" }, 404)
+        if (result.notFound) return c.json({ ok: false, error: I18N["post.not_found"] }, 404)
         return c.json({ ok: true, ...result })
     } catch (error) {
         console.error("Post action failed", error)
-        return c.json({ ok: false, error: "Post actions are temporarily unavailable" }, 503)
+        return c.json({ ok: false, error: I18N["post.action_unavailable"] }, 503)
     }
 }

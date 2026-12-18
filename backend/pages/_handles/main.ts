@@ -50,26 +50,26 @@ export async function PageHenadle(c: Context) {
         url.searchParams.get("sort") || ""
     ) !== -1 ? url.searchParams.get("sort") : "relevance"
     const sortOptions = [
-        ["relevance", "Relevance"],
-        ["newest", "Newest"],
-        ["popular", "Most viewed"],
+        ["relevance", I18N["search.sort.relevance"]],
+        ["newest", I18N["search.sort.newest"]],
+        ["popular", I18N["search.sort.popular"]],
     ].map(([value, label]) =>
         `<option value="${value}"${sortValue === value ? " selected" : ""}>${label}</option>`
     ).join("")
     const searchValue = escapeHTML(url.searchParams.get("q") || "")
-    let body = `<header class="UiHeader"><a jsnav href="/" class="lmg"><span>Yothness</span> Photo</a><form action="/search" jsaction="submit:fa" jsref="fe"><input autocomplete="off" autocorrect="off" placeholder="${I18N["u/search"]}" name="q" value="${searchValue}"><select class="UiSearchSort" name="sort" aria-label="Sort search results">${sortOptions}</select><button aria-label="${I18N["u/search"]}"><i>search</i></button></form>${userData? `<button class="use" jsmenu="${USER_DATA_UAA}"><img src="https://beta-storage.vercel.app/${userData.data?.profile}=s64-c-k-c0x00ffffff-no-rj"></button>`:`<button class="use" jsmenu="${USER_DATA_UAA}"><i>settings</i></button>`}</header><div class="UiGuide">` +
+    let body = `<header class="UiHeader"><a jsnav href="/" class="lmg"><span>Yothness</span> Photo</a><form action="/search" jsaction="submit:fa" jsref="fe"><input autocomplete="off" autocorrect="off" placeholder="${I18N["u/search"]}" name="q" value="${searchValue}"><select class="UiSearchSort" name="sort" aria-label="${I18N["search.sort.aria"]}">${sortOptions}</select><button aria-label="${I18N["u/search"]}"><i>search</i></button></form>${userData? `<button class="use" jsmenu="${USER_DATA_UAA}"><img src="https://beta-storage.vercel.app/${userData.data?.profile}=s64-c-k-c0x00ffffff-no-rj"></button>`:`<button class="use" jsmenu="${USER_DATA_UAA}"><i>settings</i></button>`}</header><div class="UiGuide">` +
         `<a jsnav href="/" aria-label="${I18N["u/home"]}"><i>home</i><span>${I18N["u/home"]}</span></a>` +
-        `<a jsnav href="/feed"><i>explore</i><span>Feed</span></a>` +
+        `<a jsnav href="/feed"><i>explore</i><span>${I18N["nav.feed"]}</span></a>` +
         `<a jsnav href="/create" aria-label="${I18N["u/create"]}"><i>add</i><span>${I18N["u/create"]}</span></a>` +
-        `<a jsnav href="/feed/follow"><i>favorite</i><span>Follow</span></a>` +
-        `<a jsnav href="/feed/you"><i>person</i><span>You</span></a>` +
+        `<a jsnav href="/feed/follow"><i>favorite</i><span>${I18N["nav.follow"]}</span></a>` +
+        `<a jsnav href="/feed/you"><i>person</i><span>${I18N["nav.you"]}</span></a>` +
 
         `</div><div jsref="pma" role="main" jsdata="${escapeHTML(JSON.stringify(data))}" ssr><div class="sp2"></div></div>`
 
     const YOTH_VALUE_AUTH = [
         HL,
         createRealtimeToken(),
-
+        { ...Lang.en, ...I18N },
     ]
 
     return c.html(`<!doctype html><html itemscope itemtype="http://schema.org/WebPage" lang="${I18N.ID}"><head><meta charset="UTF-8"><img style="display:none" src="https://beta-storage.vercel.app/gen_204"/><link rel="search" type="application/opensearchdescription+xml" href="/opensearch?hl=${HL}" title="Yothness"><link href="${IMAGE_FAVICON_MAIN}" rel="icon"><meta name="theme-color" content="#fff"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#211"><meta content="width=device-width,minimum-scale=1.0" name="viewport"><meta content="dark_light" name="color-scheme"><meta content="origin" name="referrer"><title>${escapeHTML(title)}</title><script nonce="${nonce}">window._startAt=Date.now()</script><link href="${MAIN_CSS}" rel="stylesheet" nonce="${nonce}"><style>[hidden]{display:none}</style></head><body dir="${I18N.DIR}"><script nonce="${nonce}">window.yva=${JSON.stringify(YOTH_VALUE_AUTH)}</script>${body}<script src="${MAIN_JS}" defer nonce="${nonce}"></script>${!userData?`<iframe src="${AUTH_HOST}&hl=${HL}&passive=true&continue=${encodeURIComponent(url.origin+"/handle_login?passive=mode")}" style="display:none">`:""}</body></html>`, 200, {

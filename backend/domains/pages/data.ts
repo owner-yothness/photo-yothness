@@ -77,7 +77,7 @@ export async function PageHenadleData(
 ): Promise<[-11, string] | DataPageRenderApplication> {
     const DL = await L;
     const data: DataPageRenderApplication = ["", null, null, null, null, null, null, [""]]
-    const I18N = Lang[hl as "en"] || Lang.en;
+    const I18N = { ...Lang.en, ...Lang[hl as keyof typeof Lang] };
 
     if (!DL && (
         path === "/feed/you" ||
@@ -110,19 +110,19 @@ export async function PageHenadleData(
         }) : (await getDatabase()`select name, handle from photography.profile u where u.owner_id = ${DL!.user_id}`)[0]
 
         data[9] = [
-            isNew ? "Create a new Profile" : "Update your profile",
+            isNew ? I18N["profile.create.title"] : I18N["profile.update.title"],
             [
-                [0, isNew ? "Create a new Channel" : "", "main"],
+                [0, isNew ? I18N["profile.create.channel"] : "", "main"],
                 [3, [
-                    [2, "Name", "n"],
+                    [2, I18N["profile.name"], "n"],
                     [0, "n", UD.name],
-                    [2, "Handle", "h"],
+                    [2, I18N["profile.handle"], "h"],
                     [0, "h", "@" + UD.handle],
-                    [1, isNew ? "Create" : "Publish updates", "H"]
+                    [1, isNew ? I18N["profile.create.submit"] : I18N["profile.publish"], "H"]
                 ], ["data:,", "2daw"]],
             ],
             [
-                "Close Model"
+                I18N["model.close"]
             ]
         ]
     } else if (path == "/") {
@@ -149,7 +149,7 @@ export async function PageHenadleData(
                 I18N["feed.none/desc"],
                 "dynamic_feed",
                 [
-                    ["/newless", "Newless"]
+                    ["/newless", I18N["feed.newless"]]
                 ]
             ]
         }
@@ -174,16 +174,16 @@ export async function PageHenadleData(
                 ]
             } else {
                 data[1] = [
-                    "This album is empty",
-                    "here are no tracks in this album yet. Try adding some or explore other albums",
+                    I18N["album.empty.title"],
+                    I18N["album.empty.description"],
                     "\uf5a4",
                     []
                 ]
             }
         } else {
             data[1] = [
-                "The album has either been deleted or no longer exists",
-                "Try searching for another album or check the spelling",
+                I18N["album.not_found.title"],
+                I18N["album.not_found.description"],
                 "\ueb80",
                 [["/", I18N["u/return_to_home"]]]
             ]
@@ -232,9 +232,9 @@ export async function PageHenadleData(
             const ids = [...new Set(requestedIds.split(",").map((id) => id.trim()))]
             const invalidId = ids.some((id) => !/^[A-Za-z0-9_-]{1,128}$/.test(id))
             if (invalidId) {
-                data[6] = [[], "The post list contains an invalid ID."]
+                data[6] = [[], I18N["create.invalid_ids"]]
             } else if (ids.length > 9) {
-                data[6] = [[], "Select up to 9 posts at a time."]
+                data[6] = [[], I18N["create.max_posts"]]
             } else {
                 const database = getDatabase()
                 const posts = await database`
@@ -262,7 +262,7 @@ export async function PageHenadleData(
                     String(post.postHref),
                     String(post.createdAt),
                 ])
-                data[6] = [createPosts, createPosts.length ? null : "No posts were found for those IDs."]
+                data[6] = [createPosts, createPosts.length ? null : I18N["create.no_posts"]]
             }
         } else {
             data[6] = null
@@ -273,7 +273,9 @@ export async function PageHenadleData(
         const [profile] = await getDatabase()`select a.name,a.handle,p.base_color, p.id, p.storage_id, a.storage_id as sid , p.description, COALESCE((to_jsonb(p)->>'cache_like')::bigint, 0) as cache_like, COALESCE((to_jsonb(p)->>'cache_dislike')::bigint, 0) as cache_dislike, (select id from photography.profile where (${UID} <> -1 AND a.owner_id = ${UID})) as u_id from photography.photo p join photography.profile a on p.profile_id = a.id where p.id = ${path}`
         if (profile) {
             const D = profile.u_id ? `p=${profile.id}&v=${profile.u_id}&l=${Date.now()}` : null
-            data[7][0] = profile.description ? profile.description : `Post of ${profile.name}'s`
+            data[7][0] = profile.description
+                ? profile.description
+                : I18N["post.default_title"].replace("{name}", profile.name)
             data[5] = [
                 profile.id,
                 [
@@ -409,44 +411,44 @@ export async function PageHenadleData(
     } else if (path == "/about") {
         data[7][0] = I18N["about.title"]
         data[4] = [
-            [1, "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fca5a5'/%3E%3Cstop offset='100%25' stop-color='%23f472b6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='500' height='100' rx='0' fill='%23fff1f2'/%3E%3Crect x='220' y='20' width='60' height='60' rx='16' fill='url(%23g)'/%3E%3C/svg%3E", "Light pink background with a small rounded square featuring a red-to-pink gradient in the center", "_a001"],
+            [1, "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fca5a5'/%3E%3Cstop offset='100%25' stop-color='%23f472b6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='500' height='100' rx='0' fill='%23fff1f2'/%3E%3Crect x='220' y='20' width='60' height='60' rx='16' fill='url(%23g)'/%3E%3C/svg%3E", I18N["about.banner.alt"], "_a001"],
 
             [0, "Yothness Photo, " + I18N["about.h1"], "h1"],
 
-            [0, "Photography, Reimagined.", "h2"],
-            [0, "Yothness Photo is a modern photography and visual discovery platform designed for creators, photographers, and people who appreciate the art of capturing moments. Inspired by platforms like VSCO, Yothness takes the experience further with a more refined, contemporary, and design-driven approach, creating a space where photography feels more personal, expressive, and immersive.", "p"],
+            [0, I18N["about.tagline"], "h2"],
+            [0, I18N["about.intro"], "p"],
 
-            [0, "A New Perspective on Visual Sharing", "h2"],
-            [0, "Yothness reimagines what a photography platform can be. Combining the simplicity of a portfolio with the atmosphere of a visual community, it offers an experience that feels clean, sophisticated, and effortless.", "p"],
-            [0, "Its interface embraces modern design principles, thoughtful layouts, elegant typography, subtle interactions, and a carefully curated visual experience. Instead of overwhelming users with unnecessary elements, Yothness puts photography at the center of everything.", "p"],
-            [0, "The result is a platform that feels less like a traditional social network and more like a digital gallery — a place where images can breathe, creativity can flow, and visual stories can unfold naturally.", "p"],
+            [0, I18N["about.perspective.title"], "h2"],
+            [0, I18N["about.perspective.portfolio"], "p"],
+            [0, I18N["about.perspective.interface"], "p"],
+            [0, I18N["about.perspective.gallery"], "p"],
 
-            [0, "Your Photography, Your Identity", "h2"],
-            [0, "A Personal Creative Space", "h3"],
-            [0, "Every creator deserves a space that represents more than just their photographs. Yothness gives users the opportunity to build a visual identity through their images, collections, and personal aesthetic.", "p"],
-            [0, "Curated Galleries", "h3"],
-            [0, "Organize your photography into beautiful collections and visual stories. From cinematic landscapes and street photography to portraits, architecture, fashion, and everyday moments, each gallery becomes an extension of your creative vision.", "p"],
-            [0, "Discover New Perspectives", "h3"],
-            [0, "Explore a constantly evolving world of visual inspiration. Discover photographers, creative styles, unexpected compositions, and new ways of seeing the world through a thoughtfully designed discovery experience.", "p"],
+            [0, I18N["about.identity.title"], "h2"],
+            [0, I18N["about.identity.space.title"], "h3"],
+            [0, I18N["about.identity.space"], "p"],
+            [0, I18N["about.identity.galleries.title"], "h3"],
+            [0, I18N["about.identity.galleries"], "p"],
+            [0, I18N["about.identity.discovery.title"], "h3"],
+            [0, I18N["about.identity.discovery"], "p"],
 
-            [0, "Designed Around the Visual Experience", "h2"],
-            [0, "Yothness believes that the interface should complement the photography, never compete with it. The platform embraces a modern editorial aesthetic, combining spacious compositions, minimal navigation, sophisticated visual hierarchy, and immersive image presentation.", "p"],
-            [0, "Less noise. More expression. Better photography experiences.", "p"],
+            [0, I18N["about.visual.title"], "h2"],
+            [0, I18N["about.visual.description"], "p"],
+            [0, I18N["about.visual.tagline"], "p"],
 
-            [0, "Beyond Traditional Photography Platforms", "h2"],
-            [0, "While platforms like VSCO helped shape the modern creative photography community, Yothness explores a new direction: a more contemporary, immersive, and design-focused interpretation of that experience.", "p"],
-            [0, "It brings together the feeling of a personal photography portfolio, the inspiration of a creative community, and the simplicity of a modern visual platform.", "p"],
-            [0, "Yothness isn't about chasing engagement or filling a feed with endless content. It's about creating an environment where quality, individuality, and artistic expression matter.", "p"],
+            [0, I18N["about.platforms.title"], "h2"],
+            [0, I18N["about.platforms.description"], "p"],
+            [0, I18N["about.platforms.portfolio"], "p"],
+            [0, I18N["about.platforms.purpose"], "p"],
 
-            [0, "A Community Without Creative Limits", "h2"],
-            [0, "Photography connects people through perspectives, emotions, and experiences. Yothness aims to bring those connections together in a space where creativity is appreciated and individuality is encouraged.", "p"],
+            [0, I18N["about.community.title"], "h2"],
+            [0, I18N["about.community.description"], "p"],
 
-            [0, "The Philosophy Behind Yothness", "h2"],
-            [0, "Yothness is built around a simple idea: photography deserves a better digital home. A place where design meets creativity. Where technology enhances artistic expression. Where personal collections feel like exhibitions, profiles feel like portfolios, and discovering photography becomes an experience of its own.", "p"],
+            [0, I18N["about.philosophy.title"], "h2"],
+            [0, I18N["about.philosophy.description"], "p"],
 
-            [0, "Welcome to Yothness Photo.", "h2"],
-            [0, "Your perspective. Your aesthetic. Your visual world.", "h3"],
-            [0, "Yothness Photo — See differently.", "p"],
+            [0, I18N["about.welcome.title"], "h2"],
+            [0, I18N["about.welcome.subtitle"], "h3"],
+            [0, I18N["about.welcome.tagline"], "p"],
         ]
     } else {
 
@@ -478,6 +480,13 @@ SELECT
     _.storage_id,
     _.owner_id,
     _.id,
+    EXISTS (
+        SELECT 1
+        FROM photography.profile_subscription subscription
+        JOIN photography.profile follower ON follower.id = subscription.subscriber_id
+        WHERE subscription.profile_id = _.id
+            AND follower.owner_id = ${DL?.user_id ?? -1}
+    ) AS is_following,
     (
         SELECT
             CASE
@@ -662,10 +671,21 @@ LIMIT 1;`
                     [userData.cache_subscription + "", "", "group"],
                     [userData.cache_photo + "", "", "\ue413"],
                 ]],
-                [[I18N["u/follow"], "H", null, null, [1, ""], [I18N["u/followed"], "B", null, null, [1, ""]]]],
+                DL && String(userData.owner_id) === String(DL.user_id)
+                    ? []
+                    : [[
+                        userData.is_following ? I18N["u/followed"] : I18N["u/follow"],
+                        userData.is_following ? "B" : "H",
+                        null,
+                        null,
+                        [1, userData.id],
+                        null,
+                        "follow",
+                        userData.is_following === true
+                    ]],
                 [
                     [I18N["u/home"], "/@" + userData.handle + ""],
-                    ["Posts", "/@" + userData.handle + "/posts"],
+                    [I18N["profile.posts"], "/@" + userData.handle + "/posts"],
                     [I18N["u/album"], "/@" + userData.handle + "/albums"],
                     [I18N["u/collaborations"], "/@" + userData.handle + "/collabs"],
                 ]
@@ -680,14 +700,14 @@ LIMIT 1;`
                             d.push(element)
                         }
                         if (element[0] == 0) {
-                            element[1] = I18N[BD_I18N[element[1]]] || "Posts";
+                            element[1] = I18N[BD_I18N[element[1]]] || I18N["profile.posts"];
                         }
                     }
                     data[2] = d
                 }
             } else {
                 data[1] = [
-                    "No content",
+                    I18N["profile.no_content"],
                     "",
                     "block",
                     userData.owner_id === DL?.user_id ? [["/create", I18N["u/create"]]] : []
@@ -695,7 +715,7 @@ LIMIT 1;`
             }
         } else {
             data[1] = [
-                "User Don't",
+                I18N["profile.not_found"],
                 "",
                 "person_off",
                 []

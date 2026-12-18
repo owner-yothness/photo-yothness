@@ -3,7 +3,7 @@ import { UploadError } from "./errors"
 function getSafetyTimeout() {
     const configured = Number(process.env.IMAGE_SAFETY_TIMEOUT_MS || 10_000)
     if (!Number.isSafeInteger(configured) || configured < 1_000 || configured > 30_000) {
-        throw new UploadError(503, "Image safety review is unavailable.")
+        throw new UploadError(503, "upload.safety_unavailable")
     }
     return configured
 }
@@ -11,14 +11,14 @@ function getSafetyTimeout() {
 export async function assertFamilySafe(buffer: Buffer, contentType: string) {
     const configuredUrl = process.env.IMAGE_SAFETY_URL
     if (!configuredUrl) {
-        throw new UploadError(503, "Image safety review is not configured.")
+        throw new UploadError(503, "upload.safety_unavailable")
     }
 
     let endpoint: URL
     try {
         endpoint = new URL(configuredUrl)
     } catch {
-        throw new UploadError(503, "Image safety review is unavailable.")
+        throw new UploadError(503, "upload.safety_unavailable")
     }
     if (
         (endpoint.protocol !== "https:" && endpoint.protocol !== "http:") ||
@@ -30,7 +30,7 @@ export async function assertFamilySafe(buffer: Buffer, contentType: string) {
             endpoint.hostname !== "127.0.0.1" &&
             endpoint.hostname !== "[::1]")
     ) {
-        throw new UploadError(503, "Image safety review is unavailable.")
+        throw new UploadError(503, "upload.safety_unavailable")
     }
 
     const controller = new AbortController()
@@ -57,12 +57,12 @@ export async function assertFamilySafe(buffer: Buffer, contentType: string) {
             throw new Error("Classifier returned an invalid response")
         }
         if (!result.safe) {
-            throw new UploadError(422, "This image did not pass the safety review.")
+            throw new UploadError(422, "upload.safety_rejected")
         }
     } catch (error) {
         if (error instanceof UploadError) throw error
         console.error("Image safety review failed", error)
-        throw new UploadError(503, "Image safety review is unavailable.")
+        throw new UploadError(503, "upload.safety_unavailable")
     } finally {
         clearTimeout(timeout)
     }

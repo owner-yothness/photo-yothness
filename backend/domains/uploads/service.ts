@@ -14,7 +14,7 @@ export async function uploadPhoto(userId: number, buffer: Buffer) {
         LIMIT 1
     `
     if (!profile) {
-        throw new UploadError(409, "Create a profile before uploading an image.")
+        throw new UploadError(409, "upload.profile_required")
     }
 
     const image = await inspectImage(buffer)

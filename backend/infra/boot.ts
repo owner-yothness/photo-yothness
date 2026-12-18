@@ -19,6 +19,7 @@ import { PageErr } from "./err.page";
 import { PageHenadleData } from "../domains/pages/data";
 import { handlePostAction } from "../domains/posts/actions";
 import { handleImageUpload } from "../domains/uploads/handler";
+import { handleProfileAction } from "../domains/profiles/actions";
 import { createHash, randomBytes } from "crypto";
 import { read } from "fs";
 import { Auth$getDataLoginData, Auth$setDataLoginDataByCookie } from "../domains/auth/api";
@@ -52,6 +53,7 @@ const ONE_DAY = 7 * 24 * 60 * 60 * 1000;
 Application.post("/_/Run/Upload", handleImageUpload)
 
 Application.post("/_/Run/PostAction", handlePostAction)
+Application.post("/_/Run/ProfileAction", handleProfileAction)
 
 Application.post("/_/Run/Application", async (c) => {
     try {

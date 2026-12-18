@@ -4,14 +4,14 @@ function getStorageConfig() {
     const configuredUrl = process.env.SUPABASE_URL
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
     if (!configuredUrl || !serviceKey) {
-        throw new UploadError(503, "Image storage is not configured.")
+        throw new UploadError(503, "upload.storage_unavailable")
     }
 
     let baseUrl: URL
     try {
         baseUrl = new URL(configuredUrl)
     } catch {
-        throw new UploadError(503, "Image storage is unavailable.")
+        throw new UploadError(503, "upload.storage_unavailable")
     }
     if (
         (baseUrl.protocol !== "https:" && baseUrl.protocol !== "http:") ||
@@ -24,7 +24,7 @@ function getStorageConfig() {
             baseUrl.hostname !== "127.0.0.1" &&
             baseUrl.hostname !== "[::1]")
     ) {
-        throw new UploadError(503, "Image storage is unavailable.")
+        throw new UploadError(503, "upload.storage_unavailable")
     }
     return { baseUrl: baseUrl.origin, serviceKey }
 }
@@ -50,12 +50,12 @@ export async function storeImage(storageKey: string, buffer: Buffer, contentType
             redirect: "error",
         })
         if (!response.ok) {
-            throw new UploadError(502, "Image storage could not save the image.")
+            throw new UploadError(502, "upload.storage_failed")
         }
     } catch (error) {
         if (error instanceof UploadError) throw error
         console.error("Supabase image storage request failed", error)
-        throw new UploadError(502, "Image storage is unavailable.")
+        throw new UploadError(502, "upload.storage_unavailable")
     }
 }
 
