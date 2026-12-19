@@ -6,7 +6,6 @@ import { STORY_HEIGHT, STORY_WIDTH } from "./config"
 import { StoryEditor } from "./editor"
 import { pickImageFile } from "./image"
 import { createToolbar } from "./toolbar"
-import { i18n } from "../conf"
 import type { CreateScreenData } from "../../../../backend/types"
 
 let root: HTMLDivElement = null!
@@ -44,13 +43,13 @@ function build() {
         editor = new StoryEditor(canvas, textCanvas, activeTextCanvas)
     } catch (err) {
         console.error(err)
-        root.textContent = i18n("canvas.webgl.unsupported")
+        root.textContent = "Dont su"
         return
     }
 
     const hint = createElement(
         "div",
-        { className: "UICanvasHint", textContent: i18n("canvas.hint") },
+        { className: "UICanvasHint", textContent: "?" },
         [],
         { click: () => pickImageFile((file) => editor!._loadFile(file)) }
     )
@@ -84,7 +83,7 @@ export async function OpenCanvas(data: CreateScreenData | null = null) {
     }
     if (data?.[0].length) {
         if (hint) {
-            hint.textContent = i18n("canvas.loading_posts")
+            hint.textContent = "..."
             hint.hidden = false
         }
         try {
@@ -92,7 +91,7 @@ export async function OpenCanvas(data: CreateScreenData | null = null) {
         } catch (error) {
             console.error("Failed to load selected posts into the canvas", error)
             if (hint) {
-                hint.textContent = i18n("canvas.loading_posts.failed")
+                hint.textContent = "?"
                 hint.hidden = false
             }
         }

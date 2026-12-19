@@ -1,13 +1,14 @@
-import type { DataPageRenderApplication } from "../../../backend/types"
+import type { DataPageRenderApplication, SearchFilterData } from "../../../backend/types"
 import { createElement } from "../shared/scripts/utils/document/create";
 import { querySelector, querySelectorAll } from "../shared/scripts/utils/document/selector";
 import { listen, unlisten } from "../shared/scripts/utils/events/simple";
 import { allEventForServerSizeRender, InicializeServerSizeRenderElement, refServerSizeRenderElement } from "../shared/scripts/utils/ssr/resolve";
 import { closeCaseOpen, OpenCanvas } from "./canvas/canvas";
 
-import { app, CreateRequest, i18n, URL_MAST } from "./conf";
+import { app, CreateRequest, URL_MAST } from "./conf";
 import { RenderModel } from "./model";
 import { createPostActions } from "./post/actions";
+import { RenderStudio } from "./studio";
 
 function ColorLAST(V: number) {
     let D = "888888";
@@ -31,76 +32,6 @@ function isProfileActionReply(value: unknown): value is ProfileActionReply {
     return typeof value === "object" && value !== null && "ok" in value
 }
 
-function createFollowButton(
-    profileId: string,
-    isFollowing: boolean,
-    subscriptionCount: HTMLSpanElement,
-    status: HTMLSpanElement
-) {
-    let following = isFollowing
-    let busy = false
-    const label = createElement("span", {
-        textContent: following ? i18n("u/followed") : i18n("u/follow"),
-    })
-    const button = createElement("button", {
-        type: "button",
-        className: "UiButton StyleButton",
-    }, [label]) as HTMLButtonElement
-
-    const render = () => {
-        label.textContent = following ? i18n("u/followed") : i18n("u/follow")
-        button.classList.toggle("StyleButtonH", !following)
-        button.classList.toggle("StyleButtonB", following)
-        button.setAttribute("aria-pressed", String(following))
-    }
-
-    const finish = (reply: ProfileActionReply | null) => {
-        busy = false
-        button.disabled = false
-        button.removeAttribute("aria-busy")
-        if (!reply?.ok) {
-            status.textContent = reply?.error || i18n("profile.follow.unavailable")
-            return
-        }
-
-        following = reply.followed === true
-        if (typeof reply.subscriptions === "number") {
-            subscriptionCount.textContent = String(reply.subscriptions)
-        }
-        status.textContent = ""
-        render()
-    }
-
-    button.addEventListener("click", () => {
-        if (busy) return
-        busy = true
-        button.disabled = true
-        button.setAttribute("aria-busy", "true")
-        status.textContent = ""
-
-        const body = new FormData()
-        body.set("action", following ? "unfollow" : "follow")
-        body.set("profileId", profileId)
-        const endpoint = new URL("/_/Run/ProfileAction", location.origin)
-        endpoint.searchParams.set(
-            "authuser",
-            new URLSearchParams(location.search).get("au") || "0"
-        )
-        endpoint.searchParams.set("hl", app[0])
-
-        try {
-            CreateRequest(endpoint.href, {}, "json")._send(body, (response) => {
-                finish(isProfileActionReply(response) ? response : null)
-            })
-        } catch (error) {
-            console.error("Failed to send profile action", error)
-            finish(null)
-        }
-    })
-
-    render()
-    return button
-}
 
 export function L(e: Event, el: HTMLAnchorElement) {
     if (location.origin !== el.origin) return;
@@ -139,7 +70,10 @@ InicializeServerSizeRenderElement()
 URL_MAST.searchParams.set("hl", app[0])
 allEventForServerSizeRender.fa = (e: Event) => {
     const form = refServerSizeRenderElement.fe as unknown as HTMLFormElement;
-    if (!form.querySelector("input")?.value.trim()) return e.preventDefault();
+    if (!form.querySelector<HTMLInputElement>('input[name="q"]')?.value.trim()) {
+        e.preventDefault()
+        return
+    }
     const params = new URLSearchParams();
 
     new FormData(form).forEach((value, key) => params.append(key, String(value)));
@@ -158,11 +92,9 @@ const update = (sk?: boolean) => {
     const searchForm = refServerSizeRenderElement.fe as unknown as HTMLFormElement
     const searchParams = new URLSearchParams(location.search)
     const searchInput = searchForm.querySelector<HTMLInputElement>('input[name="q"]')
-    const searchSort = searchForm.querySelector<HTMLSelectElement>('select[name="sort"]')
     if (searchInput && location.pathname === "/search") {
         searchInput.value = searchParams.get("q") || ""
     }
-    if (searchSort) searchSort.value = searchParams.get("sort") || "relevance"
 
     for (const element of next) {
         element.toggleAttribute("selected", location.pathname == element.pathname);
@@ -213,19 +145,95 @@ for (const element of next) {
 listen(window, "popstate", () => {
     update();
 });
-const searchSortSelect = querySelector<HTMLSelectElement>(".UiSearchSort")
-if (searchSortSelect) {
-    listen(searchSortSelect, "change", () => {
-        if (location.pathname !== "/search" || !searchSortSelect.form) return
-        const params = new URLSearchParams()
-        new FormData(searchSortSelect.form).forEach((value, key) =>
-            params.set(key, String(value))
-        )
-        const target = `${searchSortSelect.form.action}?${params.toString()}`
-        window.history.pushState({ url: target }, document.title, target)
-        update()
-    })
+const searchTokens = new WeakMap<HTMLDivElement, Map<string, string>>()
+
+function createSearchFilterModal(data: SearchFilterData) {
+    const createOptions = (section: SearchFilterData[0] | SearchFilterData[1], name: string, selected: number) =>
+        createElement("section", {}, [
+            createElement("strong", { textContent: section[0] }),
+            ...section[1].map(([value, label]) => createElement("label", {}, [
+                createElement("input", {
+                    type: "radio",
+                    name,
+                    value: String(value),
+                    checked: value === selected,
+                }),
+                createElement("span", { textContent: label })
+            ])),
+        ])
+    const modal = createElement("div", { className: "UiSearchFilterModal", hidden: true }, [
+        createOptions(data[0], "search_sort", data[4][0]),
+        createOptions(data[1], "search_type", data[4][1]),
+        createElement("button", {
+            type: "button",
+            className: "UiSearchFilterApply",
+            textContent: data[2],
+        }),
+    ])
+    searchTokens.set(modal, new Map(data[3].map(([sort, type, token]) => [`${sort}:${type}`, token])))
+    return modal
 }
+
+function closeSearchFilters() {
+    const modal = querySelector<HTMLDivElement>(".UiSearchFilterModal")
+    const button = querySelector<HTMLButtonElement>(".UiSearchFilterButton")
+    if (modal) modal.hidden = true
+    button?.setAttribute("aria-expanded", "false")
+}
+
+function syncSearchParameters() {
+    const modal = querySelector<HTMLDivElement>(".UiSearchFilterModal")
+    const pp = querySelector<HTMLInputElement>('.UiSearchBox input[name="pp"]')
+    if (!modal || !pp) return
+    const sort = modal.querySelector<HTMLInputElement>('input[name="search_sort"]:checked')?.value || "0"
+    const type = modal.querySelector<HTMLInputElement>('input[name="search_type"]:checked')?.value || "0"
+    const token = searchTokens.get(modal)?.get(`${sort}:${type}`)
+    if (token) pp.value = token
+}
+
+listen(document, "click", (event: Event) => {
+    if (!(event.target instanceof Element)) return
+    const button = event.target.closest<HTMLButtonElement>(".UiSearchFilterButton")
+    const modal = querySelector<HTMLDivElement>(".UiSearchFilterModal")
+    if (button && modal) {
+        const opening = modal.hidden
+        modal.hidden = !opening
+        button.setAttribute("aria-expanded", String(opening))
+        if (opening) {
+            const rect = button.getBoundingClientRect()
+            modal.style.top = `${rect.bottom + 8}px`
+            modal.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 312))}px`
+        }
+        return
+    }
+    if (event.target.closest(".UiSearchFilterApply")) {
+        syncSearchParameters()
+        const form = querySelector<HTMLFormElement>(".UiSearchBox form")
+        if (!form || location.pathname !== "/search") return
+        const params = new URLSearchParams()
+        new FormData(form).forEach((value, key) => params.set(key, String(value)))
+        const target = `${form.action}?${params.toString()}`
+        window.history.pushState({ url: target }, document.title, target)
+        closeSearchFilters()
+        update()
+        return
+    }
+    if (modal && !modal.contains(event.target) &&
+        !event.target.closest(".UiSearchFilterButton")) {
+        closeSearchFilters()
+    }
+})
+
+listen(document, "change", (event: Event) => {
+    if (event.target instanceof HTMLInputElement &&
+        (event.target.name === "search_sort" || event.target.name === "search_type")) {
+        syncSearchParameters()
+    }
+})
+
+listen(document, "keydown", (event: any) => {
+    if (event.key === "Escape") closeSearchFilters()
+})
 Render(refServerSizeRenderElement.pma, JSON.parse(refServerSizeRenderElement.pma.getAttribute("jsdata") || "[]"))
 
 
@@ -254,9 +262,9 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
                 scroll: scrollFn,
                 scrolled: scrollFn,
             })
-            E.appendChild(createElement("button", { className: "UIGridRowBL", ariaLabel: i18n("feed.scroll_left") }, [createElement("i", { textContent: "\ue5cb" })], { click: () => (elC.scrollBy({ left: -200, behavior: "smooth" }), setTimeout(scrollFn, 320)) }))
+            E.appendChild(createElement("button", { className: "UIGridRowBL", ariaLabel: "Scroll Left" }, [createElement("i", { textContent: "\ue5cb" })], { click: () => (elC.scrollBy({ left: -200, behavior: "smooth" }), setTimeout(scrollFn, 320)) }))
             DataFeed(elC, element[2])
-            E.appendChild(createElement("button", { className: "UIGridRowBR", ariaLabel: i18n("feed.scroll_right") }, [createElement("i", { textContent: "\ue5cc" })], { click: () => (elC.scrollBy({ left: 200, behavior: "smooth" }), setTimeout(scrollFn, 320)) }))
+            E.appendChild(createElement("button", { className: "UIGridRowBR", ariaLabel: "Scroll Right" }, [createElement("i", { textContent: "\ue5cc" })], { click: () => (elC.scrollBy({ left: 200, behavior: "smooth" }), setTimeout(scrollFn, 320)) }))
 
             el.appendChild(E)
             listen(window, "resize", scrollFn)
@@ -347,7 +355,7 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
                 if (loading || !loadButton.isConnected) return
                 loading = true
                 loadButton.disabled = true
-                loadButton.textContent = i18n("feed.loading_more")
+                loadButton.textContent = "Loading More"
                 observer?.disconnect()
 
                 const endpoint = new URL(URL_MAST.href)
@@ -363,7 +371,7 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
                     if (!loadButton.isConnected) return
                     loading = false
                     loadButton.disabled = false
-                    loadButton.textContent = i18n("feed.retry_loading")
+                    loadButton.textContent = "Err"
                 }
 
                 try {
@@ -399,8 +407,8 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
                 "button",
                 {
                     className: "FeedContinuation",
-                    textContent: i18n("feed.load_more"),
-                    ariaLabel: i18n("feed.load_more.aria"),
+                    textContent: "Load More",
+                    ariaLabel: "Load More Content"
                 },
                 [],
                 { click: loadMore }
@@ -458,7 +466,7 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
     if (!data || !el.parentElement) {
         return;
     }
-    el.style.display =  (data?.[9] || data?.[5]) && is ? "none": ""
+    el.style.display = (data?.[9] || data?.[5]) && is ? "none" : ""
     const parent = el.parentElement
     parent.removeChild(el)
 
@@ -491,7 +499,7 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
     }
     if (data[8]) {
         const storyPostIds = (data[2] || [])
-        // @ts-ignore
+            // @ts-ignore
             .flatMap((row) => {
                 if (row[0] !== 1 || typeof row[2] !== "string") return []
                 const match = row[2].match(/^\/post\/([^/?#]+)$/)
@@ -510,7 +518,9 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                 createElement("img", {
                     src: data[8][2][1]
                 })
-            ]) : paddingEl
+            ],
+            { click: L }
+        ) : paddingEl
         el.appendChild(createElement("div", {
             className: "UiHeaderAlbum"
         },
@@ -522,8 +532,8 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                         ? [createElement("a", {
                             className: "AlbumShareStory",
                             href: `/create?r=${storyPostIds.map(encodeURIComponent).join(",")}`,
-                            textContent: i18n("album.share_story"),
-                            ariaLabel: i18n("album.share_story.aria"),
+                            textContent: "Share Story",
+                            ariaLabel: "Share story",
                         }, [], { click: L })]
                         : []),
                 ]),
@@ -589,14 +599,7 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                                     {},
                                     [
                                         ...data[3][2].map(e => {
-                                            if (e[6] === "follow" && e[4][0] === 1) {
-                                                return createFollowButton(
-                                                    e[4][1],
-                                                    e[7] === true,
-                                                    subscriptionCount,
-                                                    followStatus
-                                                )
-                                            }
+
                                             return createElement(e[4][0] == 0 ? "a" : "button", {
                                                 className: "UiButton StyleButton" + (e[1]),
                                                 // @ts-ignore
@@ -645,7 +648,9 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                 createElement("i", { textContent: data[1][2] }),
                 createElement("h2", { textContent: data[1][0] }),
                 createElement("span", { textContent: data[1][1] }),
-                createElement("div", { className: "ActionRow" }, data[1][3]?.map(e => createElement("a", { href: e[0], textContent: e[1] }))),
+                createElement("div", { className: "ActionRow" }, data[1][3]?.map(e =>
+                    createElement("a", { href: e[0], textContent: e[1] }, [], { click: L })
+                )),
             ]
         ))
     }
@@ -795,12 +800,18 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
     }
 
 
-    createElement("div", {
+    const main = createElement("div", {
         role: "main",
         className: data[8] ? "Row" : ""
     }, [
 
     ], undefined, el as HTMLDivElement)
+    const filterButton = querySelector<HTMLButtonElement>(".UiSearchFilterButton")
+    if (filterButton) filterButton.hidden = location.pathname !== "/search" || !data[10]
+    if (location.pathname === "/search" && data[10]) {
+        main.appendChild(createSearchFilterModal(data[10]))
+    }
+    if (data[11]) RenderStudio(main, data[11], L)
 
     parent.appendChild(el)
     if (location.pathname == "/create") return

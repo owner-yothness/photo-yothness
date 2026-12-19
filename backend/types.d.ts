@@ -30,6 +30,51 @@ export type DataPageRenderApplicationRow =
     [Cont: -1, ContinuationData: string] |
     [TypeContinuation: 9, token: string]
 
+export type SearchFilterOption = [Value: number, Label: string]
+export type SearchFilterData = [
+    SortSection: [Label: string, Options: SearchFilterOption[]],
+    TypeSection: [Label: string, Options: SearchFilterOption[]],
+    ApplyLabel: string,
+    ParameterTokens: [Sort: number, Type: number, Token: string][],
+    Selected: [Sort: number, Type: number]
+]
+
+export interface StudioPostItem {
+    id: string
+    image: string
+    description: string
+    alt: string
+    createdAt: string
+    views: number
+}
+
+export interface StudioAlbumItem {
+    id: string
+    name: string
+    count: number
+    cover: string
+    photos: string[]
+}
+
+export interface StudioPageData {
+    section: "home" | "posts" | "albums" | "analytics" | "settings"
+    title: string
+    profile: {
+        name: string
+        handle: string
+        hidden: boolean
+    }
+    posts: StudioPostItem[]
+    albums: StudioAlbumItem[]
+    metrics: {
+        posts: number
+        views: number
+        likes: number
+    }
+    viewsByDay: [Date: string, Views: number][]
+    accountUrl: string
+}
+
 export type CreateScreenPost = [
     id: string,
     imageSrc: string,
@@ -44,7 +89,7 @@ export type CreateScreenPost = [
 export type CreateScreenData = [posts: CreateScreenPost[], error: string | null]
 
 export type DataPageRenderApplication = [
-    Null: "",
+    JsonLDData: null | object[],
     ProtoPage: [Title: string, Description: string, Icon: string, Action: [Href: string, Title: string][]] | null,
     FeedContent: Array<
         [TypeRow: 0, Title: string, Content: Array<DataPageRenderApplicationRow>, HrefTop?: string] | DataPageRenderApplicationRow
@@ -101,6 +146,8 @@ export type DataPageRenderApplication = [
         Fisrt?: [Href: string, Src: string, Aspact: number]
     ] | null,
     ModelRenderScreen?: ModelInfo | null,
+    SearchFilters?: SearchFilterData,
+    StudioPage?: StudioPageData,
 ];
 
 

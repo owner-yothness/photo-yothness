@@ -2,7 +2,7 @@ import { createElement } from "../../shared/scripts/utils/document/create"
 import type { StoryEditor } from "./editor"
 import { pickImageFile } from "./image"
 import type { EditorState } from "./state"
-import { app, CreateRequest, i18n } from "../conf"
+import { app, CreateRequest } from "../conf"
 
 const FONTS = [
     "Arial",
@@ -39,11 +39,11 @@ interface Field {
 }
 
 const FIELDS: Field[] = [
-    { key: "zoom", label: i18n("canvas.zoom"), min: 0.2, max: 3, step: 0.01 },
-    { key: "radius", label: i18n("canvas.radius"), min: 0, max: 200, step: 1 },
-    { key: "blur", label: i18n("canvas.blur"), min: 0, max: 8, step: 1 },
-    { key: "shadow", label: i18n("canvas.shadow"), min: 0, max: 120, step: 1 },
-    { key: "dim", label: i18n("canvas.background"), min: 0, max: 1.2, step: 0.01 },
+    { key: "zoom", label: "Zoom", min: 0.2, max: 3, step: 0.01 },
+    { key: "radius", label: "Radius", min: 0, max: 200, step: 1 },
+    { key: "blur", label: "Blur", min: 0, max: 8, step: 1 },
+    { key: "shadow", label: "Shadow", min: 0, max: 120, step: 1 },
+    { key: "dim", label: "Background dim", min: 0, max: 1.2, step: 0.01 },
 ]
 
 function button(text: string, onClick: (() => void), icon?: string) {
@@ -70,7 +70,7 @@ let uploadInProgress = false
 function uploadStoryImage(editor: StoryEditor, status: HTMLElement) {
     if (uploadInProgress) return
     uploadInProgress = true
-    status.textContent = i18n("canvas.upload.preparing")
+    status.textContent = "Preparing story image"
     void editor._createImageBlob().then((blob) => {
         const formData = new FormData()
         formData.append("image", blob, "story.png")
@@ -84,23 +84,23 @@ function uploadStoryImage(editor: StoryEditor, status: HTMLElement) {
                 console.error("Story image upload failed", response)
                 uploadInProgress = false
                 status.textContent = isStoryUploadReply(response)
-                    ? response.error || i18n("canvas.upload.failed")
-                    : i18n("canvas.upload.failed")
+                    ? response.error || "Story upload failed"
+                    : "Story upload failed"
                 return
             }
             if (!response.href || !/^\/post\/[A-Za-z0-9_-]+$/.test(response.href)) {
                 console.error("Story image upload returned an invalid post link")
                 uploadInProgress = false
-                status.textContent = i18n("canvas.upload.invalid_link")
+                status.textContent = "Upload succeeded, but the post link was invalid"
                 return
             }
-            status.textContent = i18n("canvas.upload.complete")
+            status.textContent = "Upload complete. Opening post"
             location.assign(response.href)
         })
     }).catch((error) => {
         console.error("Failed to prepare story image upload", error)
         uploadInProgress = false
-        status.textContent = i18n("canvas.upload.prepare_failed")
+        status.textContent = "Could not prepare story image"
     })
 }
 
@@ -127,14 +127,14 @@ export function createToolbar(editor: StoryEditor) {
 
     const textInput = createElement(
         "textarea",
-        { placeholder: i18n("canvas.text.placeholder"), className: "UIToolbarTextInput" },
+        { placeholder: "Type your story text", className: "UIToolbarTextInput" },
         [],
         { input: (_e: Event, target: HTMLTextAreaElement) => editor._updateSelectedText({ text: target.value }) }
     ) as HTMLTextAreaElement
     const layerSelect = createElement(
         "select",
         { className: "UIToolbarSelect" },
-        [createElement("option", { value: "", textContent: i18n("canvas.layer.select") }, [])],
+        [createElement("option", { value: "", textContent: "Select a text layer" }, [])],
         {
             change: (_e: Event, target: HTMLSelectElement) =>
                 editor._selectText(target.value ? Number(target.value) : null),
@@ -165,10 +165,10 @@ export function createToolbar(editor: StoryEditor) {
         { input: (_e: Event, target: HTMLInputElement) => editor._updateSelectedText({ color: target.value }) }
     ) as HTMLInputElement
     const presets = [
-        { label: i18n("canvas.preset.classic"), font: "Arial" },
-        { label: i18n("canvas.preset.modern"), font: "Arial Black" },
-        { label: i18n("canvas.preset.typewriter"), font: "Courier New" },
-        { label: i18n("canvas.preset.elegant"), font: "Georgia" },
+        { label: "Classic", font: "Arial" },
+        { label: "Modern", font: "Arial Black" },
+        { label: "Typewriter", font: "Courier New" },
+        { label: "Elegant", font: "Georgia" },
     ]
     const presetButtons = presets.map(({ label, font }) => ({
         font,
@@ -180,42 +180,42 @@ export function createToolbar(editor: StoryEditor) {
         }),
     }))
     const linkField = createElement("label", { className: "UICanvasTextField" }, [
-        createElement("span", { textContent: i18n("canvas.link_url") }, []),
+        createElement("span", { textContent: "Link URL" }, []),
         linkInput,
     ])
     const textControls = createElement("div", { className: "UICanvasTextControls" }, [
         createElement("header", { className: "UICanvasTextTopBar" }, [
-            button(i18n("canvas.cancel"), () => editor._selectText(null), "close"),
-            createElement("strong", { textContent: i18n("canvas.edit_text") }, []),
-            button(i18n("canvas.done"), () => editor._selectText(null), "check"),
+            button("Cancel", () => editor._selectText(null), "close"),
+            createElement("strong", { textContent: "Edit text" }, []),
+            button("Done", () => editor._selectText(null), "check"),
         ]),
         createElement("section", { className: "UICanvasTextPanel" }, [
             createElement("div", { className: "UICanvasFontPresets" }, presetButtons.map(({ element }) => element)),
             createElement("label", { className: "UICanvasTextField" }, [
-                createElement("span", { textContent: i18n("canvas.text") }, []),
+                createElement("span", { textContent: "Text" }, []),
                 textInput,
             ]),
             linkField,
             createElement("div", { className: "UICanvasTextOptions" }, [
                 createElement("label", { className: "UICanvasTextField" }, [
-                    createElement("span", { textContent: i18n("canvas.font") }, []),
+                    createElement("span", { textContent: "Font" }, []),
                     fontSelect,
                 ]),
                 createElement("label", { className: "UICanvasTextField" }, [
-                    createElement("span", { textContent: i18n("canvas.size") }, []),
+                    createElement("span", { textContent: "Size" }, []),
                     fontSize,
                 ])
             ]),
             createElement("div", { className: "UICanvasTextBottomRow" }, [
                 createElement("label", { className: "UICanvasTextField" }, [
-                    createElement("span", { textContent: i18n("canvas.layer") }, []),
+                    createElement("span", { textContent: "Layer" }, []),
                     layerSelect,
                 ]),
                 createElement("label", { className: "UICanvasTextField UICanvasColorField" }, [
-                    createElement("span", { textContent: i18n("canvas.color") }, []),
+                    createElement("span", { textContent: "Color" }, []),
                     textColor,
                 ]),
-                button(i18n("canvas.delete"), () => editor.removeSelectedText(), "delete"),
+                button("Delete", () => editor.removeSelectedText(), "delete"),
             ]),
         ]),
     ], {
@@ -225,12 +225,12 @@ export function createToolbar(editor: StoryEditor) {
     })
 
     const actions = [
-        button(i18n("canvas.open"), () => pickImageFile((file) => editor._loadFile(file))),
-        button(i18n("canvas.center"), () => editor._resetView()),
-        button(i18n("canvas.add_text"), () => editor._addText()),
-        button(i18n("canvas.delete_text"), () => editor.removeSelectedText()),
-        button(i18n("canvas.export_png"), () => editor._export("image/png")),
-        button(i18n("canvas.export_jpg"), () => editor._export("image/jpeg")),
+        button("Canvas Open", () => pickImageFile((file) => editor._loadFile(file))),
+        button("Center image", () => editor._resetView()),
+        button("Add text", () => editor._addText()),
+        button("Delete text", () => editor.removeSelectedText()),
+        button("Export PNG", () => editor._export("image/png")),
+        button("Export JPG", () => editor._export("image/jpeg")),
     ]
     const presetIcon = createElement("i", { textContent: "fit_screen" }, [])
     const presetButton = createElement(
@@ -240,29 +240,29 @@ export function createToolbar(editor: StoryEditor) {
         { click: () => editor._togglePreset() }
     )
     const removeImageButton = button(
-        i18n("canvas.remove_image"),
+        "Remove image",
         () => editor.removeSelectedImage(),
         "delete"
     )
     const addImageButton = button(
-        i18n("canvas.add_image"),
+        "Add image",
         () => pickImageFile((file) => void editor._addImage(file)),
         "add_photo_alternate"
     )
-    addImageButton.title = i18n("canvas.add_image_layer")
-    addImageButton.setAttribute("aria-label", i18n("canvas.add_image_layer"))
+    addImageButton.title = "Add image layer"
+    addImageButton.setAttribute("aria-label", "Add image layer")
 
     editor._subscribe((state, _hasImage, focusText) => {
         for (const [key, input] of inputs) input.value = String(state[key])
         removeImageButton.disabled = state.selectedImageId === null
-        const presetLabel = state.cover ? i18n("canvas.layout.framed") : i18n("canvas.layout.fill")
+        const presetLabel = state.cover ? "Framed layout" : "Fill canvas"
         presetIcon.textContent = state.cover ? "crop_free" : "fit_screen"
         presetButton.title = presetLabel
         presetButton.setAttribute("aria-label", presetLabel)
         presetButton.setAttribute("aria-pressed", String(state.cover))
         while (layerSelect.firstChild) layerSelect.removeChild(layerSelect.firstChild)
         layerSelect.append(
-            createElement("option", { value: "", textContent: i18n("canvas.layer.select") }, [])
+            createElement("option", { value: "", textContent: "Select a text layer" }, [])
         )
         state.texts.forEach((text, index) => {
             layerSelect.append(
@@ -270,7 +270,7 @@ export function createToolbar(editor: StoryEditor) {
                     "option",
                     {
                         value: String(text.id),
-                        textContent: `${i18n(text.kind === "link" ? "canvas.type.link" : "canvas.type.text")} ${index + 1}`,
+                        textContent: `${text.kind === "link" ? "Link" : "Text"} ${index + 1}`,
                     },
                     []
                 )
@@ -294,7 +294,7 @@ export function createToolbar(editor: StoryEditor) {
         if (fontSize.value !== sizeValue) fontSize.value = sizeValue
         const colorValue = selected?.color ?? "#ffffff"
         if (textColor.value !== colorValue) textColor.value = colorValue
-        textInput.placeholder = selected?.kind === "link" ? i18n("canvas.link_label") : i18n("canvas.text.placeholder")
+        textInput.placeholder = selected?.kind === "link" ? "Link label" : "Type your story text"
         linkInput.disabled = selected?.kind !== "link"
         for (const control of [textInput, fontSelect, fontSize, textColor]) {
             control.disabled = !selected
@@ -313,9 +313,9 @@ export function createToolbar(editor: StoryEditor) {
     nodes.push(createElement("div", {
         className: "UICanvasTL"
     }, [
-        button(i18n("canvas.center"), () => editor._resetView(), "\ue5d5"),
-        button(i18n("canvas.add_text"), () => editor._addText(), "\ue262"),
-        button(i18n("canvas.add_link"), () => editor._addLink(), "link"),
+        button("Center image", () => editor._resetView(), "\ue5d5"),
+        button("Add text", () => editor._addText(), "\ue262"),
+        button("Add link", () => editor._addLink(), "link"),
         addImageButton,
         removeImageButton,
         presetButton,
@@ -326,11 +326,11 @@ export function createToolbar(editor: StoryEditor) {
     nodes.push(createElement("div", {
         className: "UICanvasBottom"
     }, [
-        button(i18n("canvas.save"), () => editor._export("image/jpeg"), "save"),
-        button(i18n("canvas.share"), () => {
+        button("Save image", () => editor._export("image/jpeg"), "save"),
+        button("Share story", () => {
             void editor._share().catch((err) => console.error("Failed to share story image", err))
         }, "share"),
-        button(i18n("canvas.upload"), () => uploadStoryImage(editor, uploadStatus), "upload"),
+        button("Upload story", () => uploadStoryImage(editor, uploadStatus), "upload"),
         uploadStatus,
     ]))
 

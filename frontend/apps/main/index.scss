@@ -1121,24 +1121,439 @@ body[path="/"] [role=main] {
 
 
 /// SEARCH Page
-body[path="/search"] .UiGrid {
-    max-width: 800px;
-    margin: 0 auto;
+body[path="/search"] {
+    [role=main] {
+        margin-top: 46px;
+    }
+
+    .UiGrid {
+        max-width: 800px;
+        margin: 0 auto;
+    }
 }
 
-.UiSearchSort {
-    display: none;
-    max-width: 120px;
-    padding: 0 8px;
-    border: 0;
+.StudioPage {
+    box-sizing: border-box;
+    width: min(1120px, calc(100% - 40px));
+    margin: 32px auto 64px;
     color: inherit;
-    background: transparent;
+}
+
+.StudioHeader {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 24px;
+
+    h1 {
+        margin: 6px 0;
+        font-size: clamp(28px, 4vw, 42px);
+        line-height: 1.1;
+    }
+
+    p {
+        margin: 0;
+        opacity: .7;
+    }
+
+    > a {
+        padding: 10px 16px;
+        border: 1px solid #8884;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+}
+
+.StudioEyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    opacity: .65;
+}
+
+.StudioNav {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    margin-bottom: 20px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #8883;
+
+    a {
+        flex: 0 0 auto;
+        padding: 10px 14px;
+        border-radius: 999px;
+        opacity: .72;
+    }
+
+    a[aria-current="page"] {
+        background: #8882;
+        opacity: 1;
+        font-weight: 600;
+    }
+}
+
+.StudioPanel {
+    display: grid;
+    gap: 20px;
+    padding: clamp(18px, 3vw, 30px);
+    border: 1px solid #8883;
+    border-radius: 20px;
+    background: #8881;
+
+    > h2,
+    > p {
+        margin: 0;
+    }
+
+    h2 {
+        font-size: 21px;
+    }
+}
+
+.StudioMetrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.StudioMetric {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    padding: 18px;
+    border-radius: 14px;
+    background: #8881;
+
+    span {
+        font-size: 13px;
+        opacity: .7;
+    }
+
+    strong {
+        font-size: clamp(24px, 4vw, 34px);
+    }
+}
+
+.StudioQuickLinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    a {
+        padding: 12px 16px;
+        border-radius: 999px;
+        background: #8882;
+        font-weight: 600;
+    }
+}
+
+.StudioUploadForm,
+.StudioForm {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-width: 0;
+}
+
+.StudioUploadForm {
+    padding: 18px;
+    border: 1px dashed #8886;
+    border-radius: 16px;
+
+    > div {
+        flex: 1 1 220px;
+    }
+
+    h2,
+    p {
+        margin: 4px 0;
+    }
+}
+
+.StudioPage input:not([type="hidden"]),
+.StudioPage textarea,
+.StudioPage select {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #8885;
+    border-radius: 10px;
+    background: #8881;
+    color: inherit;
     font: inherit;
+}
+
+.StudioPage textarea {
+    width: 100%;
+    min-height: 76px;
+    resize: vertical;
+}
+
+.StudioPage input[type="file"] {
+    flex: 1 1 220px;
+}
+
+.StudioPage button,
+.StudioAccountLink > a {
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: #8882;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
     cursor: pointer;
 }
 
-body[path="/search"] .UiHeader form .UiSearchSort {
+.StudioPage button:disabled {
+    cursor: wait;
+    opacity: .55;
+}
+
+.StudioPost,
+.StudioAlbum {
+    display: grid;
+    grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+    gap: 18px;
+    padding: 16px 0;
+    border-top: 1px solid #8883;
+}
+
+.StudioPost > a,
+.StudioAlbum > img {
     display: block;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #8882;
+    aspect-ratio: 4 / 5;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.StudioPost > a img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.StudioPost > div,
+.StudioAlbumDetails {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    min-width: 0;
+}
+
+.StudioPostMeta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    opacity: .75;
+}
+
+.StudioForm label {
+    display: grid;
+    flex: 1 1 240px;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.StudioStatus {
+    flex: 1 1 100%;
+    min-height: 1em;
+    font-size: 13px;
+    opacity: .75;
+}
+
+.StudioDangerButton {
+    justify-self: start;
+    color: #ffb4ab !important;
+}
+
+.StudioAlbumPhotos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+
+    strong {
+        flex: 1 1 100%;
+    }
+
+    button {
+        font-size: 12px;
+    }
+}
+
+.StudioViews {
+    display: grid;
+    gap: 8px;
+
+    > div {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #8881;
+    }
+}
+
+.StudioAccountLink {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding-top: 18px;
+    border-top: 1px solid #8883;
+
+    p {
+        margin-bottom: 0;
+        opacity: .7;
+    }
+}
+
+.StudioEmpty {
+    padding: 20px;
+    border-radius: 12px;
+    background: #8881;
+    opacity: .75;
+}
+
+.Ui {
+    &Search {
+        &Box {
+            position: relative;
+            width: 400px;
+            max-width: 50vw;
+            margin: 0 auto;
+        }
+
+        body[path="/search"] .UiHeader &Box {
+            max-width: 400px;
+        }
+
+        &Filter {
+            &Button {
+                position: absolute;
+                left: 0;
+                top: 48px;
+                width: 40px;
+                height: 40px;
+                border: 0;
+                border-radius: 50%;
+                background: #8882;
+                color: inherit;
+                cursor: pointer;
+            }
+
+            &Modal {
+                position: fixed;
+                z-index: 1000;
+                left: 50% !important;
+                top: 96px;
+                box-sizing: border-box;
+                width: min(700px, calc(100vw - 28px));
+                padding: 64px 14px 18px;
+                border: 1px solid #383838;
+                border-radius: 12px;
+                backdrop-filter: blur(16px);
+                transform: translateX(-50%);
+                background: var(--UiGuideBgMobile);
+                box-shadow: 0 12px 40px #0009;
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 18px 16px;
+
+                &::after {
+                    pointer-events: none;
+                    position: fixed;
+                    inset: -90vh;
+                    width: 200vw;
+                    height: 200vh;
+                    z-index: -1;
+                    content: "";
+                    background: rgba(0, 0, 0, 0.62);
+                }
+
+                &[hidden] {
+                    display: none;
+                }
+
+                section {
+                    display: grid;
+                    align-content: start;
+                    gap: 0;
+                    min-width: 0;
+
+                    strong {
+                        margin-bottom: 10px;
+                        padding: 0 0 12px;
+                        border-bottom: 1px solid #494949;
+                        color: #eee;
+                        font-size: 12px;
+                        font-weight: 700;
+                        text-transform: uppercase;
+                    }
+                }
+
+                label {
+                    display: flex;
+                    align-items: center;
+                    min-height: 34px;
+                    color: #aaa;
+                    font-size: 14px;
+                    cursor: pointer;
+                    transition: color 120ms ease;
+
+                    &:has(input:checked) {
+                        color: #f1f1f1;
+                        font-weight: 700;
+                    }
+                }
+
+                input[type="radio"] {
+                    position: absolute;
+                    width: 1px;
+                    height: 1px;
+                    margin: -1px;
+                    overflow: hidden;
+                    clip: rect(0, 0, 0, 0);
+                    white-space: nowrap;
+                    clip-path: inset(50%);
+                }
+
+                @media (max-width: 480px) {
+                    grid-template-columns: 1fr;
+                    padding-top: 60px;
+                }
+            }
+
+            &Apply {
+                grid-column: 1 / -1;
+                justify-self: end;
+                width: 96px;
+                height: 34px;
+                border: 0;
+                border-radius: 999px;
+                background: #f1f1f1;
+                color: #212121;
+                font: inherit;
+                font-weight: 600;
+                cursor: pointer;
+            }
+        }
+    }
 }
 
 .FeedContinuation {

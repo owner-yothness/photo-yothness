@@ -1,5 +1,5 @@
 import { createElement } from "../../shared/scripts/utils/document/create"
-import { app, CreateRequest, i18n } from "../conf"
+import { app, CreateRequest } from "../conf"
 
 interface PostActionReply {
     ok: boolean
@@ -35,9 +35,9 @@ export function createPostActions(postId: string, initialCounts: [number, number
     })
 
     const render = () => {
-        likeButton.textContent = `${i18n("post.like")} · ${likes}`
-        dislikeButton.textContent = `${i18n("post.dislike")} · ${dislikes}`
-        repostButton.textContent = reposted ? i18n("post.reposted") : i18n("post.repost")
+        likeButton.textContent = `Like · ${likes}`
+        dislikeButton.textContent = `Dislike · ${dislikes}`
+        repostButton.textContent = reposted ? "Reposted" : "Repost"
         likeButton.setAttribute("aria-pressed", String(liked))
         dislikeButton.setAttribute("aria-pressed", String(disliked))
         repostButton.setAttribute("aria-pressed", String(reposted))
@@ -46,7 +46,7 @@ export function createPostActions(postId: string, initialCounts: [number, number
         repostButton.toggleAttribute("selected", reposted)
     }
 
-    const storyButton = createElement("button", { type: "button", textContent: i18n("post.repost_story") }, [], {
+    const storyButton = createElement("button", { type: "button", textContent: "Repost to story" }, [], {
         click: () => {
             const target = `/create?r=${encodeURIComponent(postId)}`
             window.history.pushState({ url: target }, document.title, target)
@@ -54,7 +54,7 @@ export function createPostActions(postId: string, initialCounts: [number, number
         },
     })
 
-    const shareButton = createElement("button", { type: "button", textContent: i18n("post.share") }, [], {
+    const shareButton = createElement("button", { type: "button", textContent: "Share" }, [], {
         click: async () => {
             const url = new URL(`/post/${encodeURIComponent(postId)}`, location.origin).href
             try {
@@ -62,14 +62,14 @@ export function createPostActions(postId: string, initialCounts: [number, number
                     await navigator.share({ title: "Yothness Photo", url })
                 } else if (navigator.clipboard?.writeText) {
                     await navigator.clipboard.writeText(url)
-                    status.textContent = i18n("post.link_copied")
+                    status.textContent = "Link copied"
                 } else {
                     status.textContent = url
                 }
             } catch (error) {
                 if (error instanceof DOMException && error.name === "AbortError") return
                 console.error("Failed to share post", error)
-                status.textContent = i18n("post.share_failed")
+                status.textContent = "Could not share this post"
             }
         },
     })
@@ -98,7 +98,7 @@ export function createPostActions(postId: string, initialCounts: [number, number
             repostButton.disabled = false
             if (!reply || !reply.ok) {
                 if (action !== "status") {
-                    status.textContent = reply?.error || i18n("post.action_failed")
+                    status.textContent = reply?.error || "Post action failed"
                 }
                 return
             }

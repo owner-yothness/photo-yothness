@@ -31,6 +31,18 @@ export default protobuf.Root.fromJSON({
                 },
             }
         },
+        SearchParameters: {
+            fields: {
+                sort: {
+                    type: "uint32",
+                    id: 1
+                },
+                type: {
+                    type: "uint32",
+                    id: 2
+                }
+            }
+        },
         UsersLoggedData: {
             fields: {
                 sessionData:{
