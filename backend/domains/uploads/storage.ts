@@ -1,3 +1,4 @@
+import sharp from "sharp"
 import { UploadError } from "./errors"
 
 function getStorageConfig() {
@@ -36,6 +37,19 @@ function objectUrl(storageKey: string) {
 
 export async function storeImage(storageKey: string, buffer: Buffer, contentType: string) {
     const { serviceKey } = getStorageConfig()
+    buffer = await sharp(buffer)
+        .rotate()
+        .resize({
+            width: 6144,
+            withoutEnlargement: true,
+            fit: 'inside'
+        })
+        .jpeg({
+            quality: 90,
+            mozjpeg: true,
+            chromaSubsampling: '4:4:4'
+        })
+        .toBuffer();
     try {
         const response = await fetch(objectUrl(storageKey), {
             method: "POST",
@@ -44,7 +58,7 @@ export async function storeImage(storageKey: string, buffer: Buffer, contentType
                 Authorization: `Bearer ${serviceKey}`,
                 "Content-Type": contentType,
                 "x-upsert": "false",
-                "cache-control": "31536000",
+                "cache-control": "3153600",
             },
             body: new Blob([Uint8Array.from(buffer)], { type: contentType }),
             redirect: "error",
