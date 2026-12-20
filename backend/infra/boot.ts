@@ -22,7 +22,8 @@ export class ServerApplication extends FramewerkServer.Hono {
 
         this.get("/handle_login", ServerApplication["/handle_login"])
 
-        
+        this.get("/sitemap.xml", ServerApplication["/sitemap.xml"])
+        this.get("/robots.txt", ServerApplication["/robots.txt"])
         this.post("/_/Run/Upload", handleImageUpload)
         this.post("/_/Run/PostAction", handlePostAction)
         this.get("/_/Cron/DeletePending", handleDeletePending)
@@ -40,6 +41,29 @@ export class ServerApplication extends FramewerkServer.Hono {
         this.onError((err, c) => {
             console.error(err)
             return ServerApplication["/error"](c, 500)
+        })
+    }
+    private static "/sitemap.xml"(c: FramewerkServer.Context) {
+        const origen = new URL(c.req.url).origin;
+        const now = new Date().toISOString().split("T")[0]
+        return c.newResponse(
+            `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` +
+            `<url><loc>${origen}</loc><lastmod>${now}</lastmod></url>` +
+            `<url><loc>${origen}/about</loc><lastmod>${now}</lastmod></url>` +
+            `</urlset>`, {
+            status: 200,
+            headers: {
+                "Content-Type": "application/xml",
+                "Cache-Control": "max-age=3600"
+            }
+        }
+
+        )
+    }
+    private static "/robots.txt"(c: FramewerkServer.Context) {
+        return c.text("User-agent: *\nDisallow: /private/\nsitemap: " + new URL(c.req.url).origin + "/sitemap.xml", 200, {
+            "Content-Type": "text/plain",
+            "Cache-Control": "max-age=3600"
         })
     }
     private static "/error"(c: FramewerkServer.Context, status: ContentfulStatusCode = 404) {
@@ -79,14 +103,7 @@ export class ServerApplication extends FramewerkServer.Hono {
                 if (D[0] && D[1] && createHash("sha256").update(`${D[0]}\n${process.env.PASS}`).digest("base64url") === D[1]) {
                     const data = new URLSearchParams(D[0])
                     if (P === 36 && (+data.get("t")! - Date.now()) < ONE_DAY) { // traking
-                        Prom = getDatabase()`
-                            INSERT INTO photography.view_history_photo (user_id, post_id, view_count)
-                            SELECT ${data.get("v")}, photo.id, 1
-                            FROM photography.photo photo
-                            WHERE photo.id::text = ${data.get("p")}
-                            ON CONFLICT (user_id, post_id) DO UPDATE
-                            SET view_count = photography.view_history_photo.view_count + 1
-                        `
+                        Prom = getDatabase()`INSERT INTO photography.view_history_photo (user_id, post_id, view_count) VALUES (${data.get("v")}, ${data.get("p")}, 1) ON CONFLICT (user_id, post_id) DO UPDATE SET view_count = photography.view_history_photo.view_count + 1`
                     }
 
                     try {
