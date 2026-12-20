@@ -1,6 +1,6 @@
 import FramewerkServer from "hono";
 import Lang from "../../internationalization/language.json"
-import { CreateScreenPost, DataPageRenderApplication, StudioPageData } from "../../types";
+import { CreateScreenI18n, CreateScreenPost, DataPageRenderApplication, PageExtraData, PageRenderResult, StudioAlbumItem, StudioI18n, StudioPageData, StudioPostItem } from "../../types";
 import { getDatabase } from "../../databases/sql";
 import { AUTH_HOST } from "../../constants";
 import { Auth$getDataLoginData } from "../auth/api";
@@ -109,12 +109,13 @@ export async function PageHenadleData(
     L = Auth$getDataLoginData(ctx, au ?? 0),
     searchParams?: URLSearchParams,
     isPageRenderApplication?: boolean
-): Promise<[-11, string] | DataPageRenderApplication> {
+): Promise<PageRenderResult> {
     const DL = await L;
     const data: DataPageRenderApplication = [null, null, null, null, null, null, null, [""]]
     const I18N = { ...Lang.en, ...Lang[hl as keyof typeof Lang] };
     const U = new URL(ctx.req.url)
     const isStudioRoute = path === "/studio" || path.startsWith("/studio/")
+    let extra: PageExtraData | undefined
 
     if (!DL && (
         path === "/feed/you" ||
@@ -176,12 +177,12 @@ export async function PageHenadleData(
                     : path === "/studio/settings"
                         ? "settings"
                         : "home"
-        const titles: Record<StudioPageData["section"], string> = {
+        const titles: Record<StudioPageData[0], string> = {
             home: "Creator Studio",
-            posts: "Posts and uploads",
+            posts: I18N["u/post_and_uploads"],
             albums: "Albums and collections",
-            analytics: "Analytics",
-            settings: "Account settings",
+            analytics: I18N["u/analytics"],
+            settings: I18N["u/account_settings"],
         }
         const loadPosts = section === "posts" || section === "albums"
         const loadAlbums = section === "albums"
@@ -227,13 +228,13 @@ export async function PageHenadleData(
                 post_metrics.views,
                 post_metrics.likes,
                 CASE WHEN ${loadPosts} THEN (
-                    SELECT COALESCE(json_agg(json_build_object(
-                        'id', selected.id,
-                        'image', selected.image,
-                        'description', selected.description,
-                        'alt', selected.alt,
-                        'createdAt', selected.created_at::text,
-                        'views', selected.views
+                    SELECT COALESCE(json_agg(json_build_array(
+                        selected.id,
+                        selected.image,
+                        selected.description,
+                        selected.alt,
+                        selected.created_at::text,
+                        selected.views
                     ) ORDER BY selected.created_at DESC), '[]'::json)
                     FROM (
                         SELECT *
@@ -243,11 +244,11 @@ export async function PageHenadleData(
                     ) selected
                 ) ELSE '[]'::json END AS posts,
                 CASE WHEN ${loadAlbums} THEN (
-                    SELECT COALESCE(json_agg(json_build_object(
-                        'id', album.id::text,
-                        'name', album.name,
-                        'count', COALESCE(album.content_count, 0)::int,
-                        'cover', COALESCE(
+                    SELECT COALESCE(json_agg(json_build_array(
+                        album.id::text,
+                        album.name,
+                        COALESCE(album.content_count, 0)::int,
+                        COALESCE(
                             'https://beta-storage.vercel.app/' || (
                                 SELECT photo.storage_id
                                 FROM photography.profile_album_contents content
@@ -258,7 +259,7 @@ export async function PageHenadleData(
                             ) || '=s600-c0xff0f0f0f-no-rj',
                             'data:,'
                         ),
-                        'photos', COALESCE((
+                        COALESCE((
                             SELECT json_agg(content.photo_id::text ORDER BY content.id)
                             FROM photography.profile_album_contents content
                             WHERE content.album_id = album.id
@@ -285,8 +286,8 @@ export async function PageHenadleData(
         `
         if (!studio) {
             data[1] = [
-                "Create a profile to use Studio",
-                "Your creator workspace will be available after you create a profile.",
+                I18N["u/create.prof.studio"],
+                I18N["u/create.prof.studio.desc"],
                 "person",
                 [["/create/profile_fisrt", I18N["require.profile.btn"]]]
             ]
@@ -294,61 +295,235 @@ export async function PageHenadleData(
             const posts = Array.isArray(studio.posts) ? studio.posts : []
             const albums = Array.isArray(studio.albums) ? studio.albums : []
             const viewsByDay = Array.isArray(studio.viewsByDay) ? studio.viewsByDay : []
-            data[11] = {
+            extra = [1, [
                 section,
-                title: titles[section],
-                profile: {
-                    name: String(studio.name || ""),
-                    handle: String(studio.handle || ""),
-                    hidden: studio.hidden === true,
-                },
-                posts: posts.map((post) => ({
-                    ...post,
-                    id: String(post.id),
-                    image: String(post.image),
-                    description: String(post.description),
-                    alt: String(post.alt),
-                    createdAt: String(post.createdAt),
-                    views: Number(post.views),
-                })),
-                albums: albums.map((album) => ({
-                    id: String(album.id),
-                    name: String(album.name || ""),
-                    count: Number(album.count),
-                    cover: String(album.cover),
-                    photos: Array.isArray(album.photos) ? album.photos.map(String) : [],
-                })),
-                metrics: {
-                    posts: Number(studio.posts_count || 0),
-                    views: Number(studio.views || 0),
-                    likes: Number(studio.likes || 0),
-                },
-                viewsByDay: viewsByDay.map((row) =>
-                    Array.isArray(row)
-                        ? [String(row[0]), Number(row[1])]
-                        : [String(row.day), Number(row.views)]
-                ),
-                accountUrl: `https://yothness.vercel.app/accounts?au=${au}&hl=${encodeURIComponent(hl)}`,
-            }
+                titles[section],
+                [
+                    String(studio.name || ""),
+                    String(studio.handle),
+                    studio.hidden === true,
+                ],
+                posts.map((post): StudioPostItem => [
+                    String(post[0]),
+                    String(post[1]),
+                    String(post[2]),
+                    String(post[3]),
+                    String(post[4]),
+                    Number(post[5]),
+                ]),
+                albums.map((album): StudioAlbumItem => [
+                    String(album[0]),
+                    String(album[1] || ""),
+                    Number(album[2]),
+                    String(album[3]),
+                    Array.isArray(album[4]) ? album[4].map(String) : [],
+                ]),
+                [
+                    Number(studio.posts_count || 0),
+                    Number(studio.views || 0),
+                    Number(studio.likes || 0),
+                ],
+                viewsByDay.map((row) => [String(row[0]), Number(row[1])]),
+                `https://yothness.vercel.app/accounts?au=${au}&hl=${encodeURIComponent(hl)}`,
+                [
+                    I18N["l/studio_sections"],
+                    [
+                        ["/studio", I18N["u/overview"]],
+                        ["/studio/posts", I18N["u/post_and_uploads"]],
+                        ["/studio/albums", "Albums and collections"],
+                        ["/studio/analytics", I18N["u/analytics"]],
+                        ["/studio/settings", I18N["u/settings"]],
+                    ],
+                ],
+                [
+                    [
+                        "The server returned an invalid response",
+                        "Could not save your changes",
+                        "Saved",
+                        "Could not reach the server",
+                    ],
+                    [
+                        I18N["name.wellcome"],
+                        "creator",
+                        "Posts",
+                        "Views",
+                        "Likes",
+                        "Create a story",
+                        "Manage posts",
+                        "Manage collections",
+                    ],
+                    [
+                        "Upload a photo",
+                        "JPEG, PNG, WebP or AVIF. Uploads are checked before publishing.",
+                        "Upload",
+                        "Choose an image to upload",
+                        "Upload failed",
+                        I18N["u/yours_posts"],
+                        "Caption",
+                        "Image description",
+                        "Save",
+                        I18N["count.views"],
+                        "No posts yet. Upload your first photo above.",
+                    ],
+                    [
+                        "Collection name",
+                        "Create collection",
+                        "Choose one of your posts",
+                        "Add photo",
+                        "Delete collection",
+                        'Delete "{name}"? Its collection entries will be removed; photos will remain.',
+                        "Rename",
+                        "{count} photos",
+                        "Included posts",
+                        "Remove {description}",
+                        "Your collections",
+                        "Create collections and add your published photos.",
+                        "No collections yet.",
+                    ],
+                    [
+                        "Published posts",
+                        "Total views",
+                        "Total likes",
+                        I18N["view.last.7.days"],
+                        "No views recorded in the last 7 days.",
+                    ],
+                    [
+                        "Profile visibility",
+                        "Profile is hidden",
+                        "Profile is public",
+                        "Your profile is hidden from public profile pages.",
+                        "Your profile and published work can be discovered by visitors.",
+                        "Make profile public",
+                        "Hide profile",
+                        I18N["u/account_management"],
+                        I18N["u/account_management.desc"],
+                        I18N["u/manager_account"],
+                    ],
+                    [
+                        "YOTHNESS PHOTO",
+                        I18N["handle.workspace"],
+                        I18N["u/see_profile"],
+                    ],
+                ],
+            ]]
             data[7][0] = `${titles[section]} - ${studio.name || "Yothness"}`
         }
     } else if (path == "/") {
-        data[4] = [
-            [0, I18N["home.title"], "h1"],
-            [0, I18N["home.subtitle"], "oen"]
-        ]
+        if (DL) {
+            const [homeFeed] = await getDatabase()`
+                WITH viewer AS (
+                    SELECT id
+                    FROM photography.profile
+                    WHERE owner_id = ${DL.user_id}
+                    LIMIT 1
+                ),
+                viewed AS (
+                    SELECT photo.id, photo.content_id
+                    FROM photography.view_history_photo history
+                    JOIN viewer ON viewer.id = history.user_id
+                    JOIN photography.photo photo ON photo.id = history.post_id
+                    ORDER BY history.viewed_at DESC
+                    LIMIT 100
+                ),
+                candidates AS (
+                    SELECT
+                        photo.id,
+                        photo.storage_id,
+                        photo.created_at,
+                        profile.name,
+                        history.post_id IS NOT NULL AS has_viewed,
+                        (
+                            SELECT min(bit_count(photo.content_id # viewed.content_id))
+                            FROM viewed
+                            WHERE photo.content_id IS NOT NULL
+                                AND viewed.content_id IS NOT NULL
+                        ) AS related_distance
+                    FROM photography.photo photo
+                    JOIN photography.profile profile ON profile.id = photo.profile_id
+                    LEFT JOIN viewer ON true
+                    LEFT JOIN photography.view_history_photo history
+                        ON history.user_id = viewer.id
+                        AND history.post_id = photo.id
+                    WHERE NOT profile.hidden
+                )
+                SELECT json_agg(
+                    json_build_array(1, public_posts.image, public_posts.href, public_posts.name)
+                    ORDER BY
+                        CASE
+                            WHEN NOT public_posts.has_viewed AND public_posts.related_distance BETWEEN 1 AND 12 THEN 0
+                            WHEN NOT public_posts.has_viewed THEN 1
+                            ELSE 2
+                        END,
+                        CASE
+                            WHEN NOT public_posts.has_viewed
+                                AND public_posts.related_distance BETWEEN 1 AND 12
+                                THEN public_posts.related_distance
+                        END ASC NULLS LAST,
+                        public_posts.created_at DESC
+                ) AS items
+                FROM (
+                    SELECT
+                        'https://beta-storage.vercel.app/' || storage_id || '=s600-c0xff0f0f0f-no-rj' AS image,
+                        '/post/' || id AS href,
+                        name,
+                        created_at,
+                        has_viewed,
+                        related_distance
+                    FROM candidates
+                    ORDER BY
+                        CASE
+                            WHEN NOT has_viewed AND related_distance BETWEEN 1 AND 12 THEN 0
+                            WHEN NOT has_viewed THEN 1
+                            ELSE 2
+                        END,
+                        CASE
+                            WHEN NOT has_viewed AND related_distance BETWEEN 1 AND 12
+                                THEN related_distance
+                        END ASC NULLS LAST,
+                        created_at DESC
+                    LIMIT 32
+                ) public_posts
+            `
+            data[2] = Array.isArray(homeFeed?.items) ? homeFeed.items as any : []
+        }
+        if (!DL || !data[2]?.length) {
+            data[4] = [
+                [0, I18N["home.title"], "h1"],
+                [0, I18N["home.subtitle"], "oen"]
+            ]
+        }
     } else if (path == "/feed") {
         const sqData = await getDatabase()`
-        select json_agg(json_build_array("0", "1", "2", "3")) as _ from (select 1 as "0", 'https://beta-storage.vercel.app/' || c.storage_id || '=s600-c0xff0f0f0f-no-rj' as "1", ('/post/' || c.id) as "2", a.name as "3" from photography.photo c join photography.profile a on c.profile_id = a.id ORDER BY c.created_at DESC) `
+            SELECT json_agg(json_build_array(1, image, href, name)) AS _
+            FROM (
+                SELECT
+                    'https://beta-storage.vercel.app/' || photo.storage_id || '=s600-c0xff0f0f0f-no-rj' AS image,
+                    '/post/' || photo.id AS href,
+                    profile.name,
+                    photo.created_at
+                FROM photography.photo photo
+                JOIN photography.profile profile ON profile.id = photo.profile_id
+                WHERE NOT profile.hidden
+                ORDER BY photo.created_at DESC
+            ) public_posts
+        `
         data[2] = sqData[0]?._ as any;
     } else if (path == "/feed/follow") {
-        data[2] = (await getDatabase()`select json_agg(json_build_array(0, b)) as _ FROM (
-        
-        select 'https://beta-storage.vercel.app/' || p.storage_id || '=s300-c0xff0f0f0f-no-rj' as b from photography.photo p
-        join photography.profile_subscription s on s.profile_id = p.id
-        join photography.profile u on s.subscriber_id = u.id where u.owner_id = ${DL!.user_id}
-        
-        )`)[0]._
+        data[2] = (await getDatabase()`
+            SELECT json_agg(json_build_array(0, public_posts.image)) AS _
+            FROM (
+                SELECT
+                    'https://beta-storage.vercel.app/' || photo.storage_id || '=s300-c0xff0f0f0f-no-rj' AS image
+                FROM photography.photo photo
+                JOIN photography.profile creator ON creator.id = photo.profile_id
+                JOIN photography.profile_subscription subscription
+                    ON subscription.profile_id = creator.id
+                JOIN photography.profile viewer ON viewer.id = subscription.subscriber_id
+                WHERE viewer.owner_id = ${DL!.user_id}
+                    AND NOT creator.hidden
+                ORDER BY photo.created_at DESC
+            ) public_posts
+        `)[0]._
 
         if (!data[2]?.length) {
             data[1] = [
@@ -365,7 +540,28 @@ export async function PageHenadleData(
         const list = searchParams?.get("list");
         if (!list) return [-11, "/"];
 
-        const [ALBUM] = await getDatabase()`select a.name, (select json_agg(json_build_array(type, prof, href)) as _ from (select 1 as type, p.description as name, 'https://beta-storage.vercel.app/' || p.storage_id || '=s400-c0xff0f0f0f-no-rj' as prof, '/post/' || p.id as href from photography.profile_album_contents o join photography.photo p on p.id = o.photo_id where o.album_id = ${list}) limit 32) as c from photography.profile_album a where a.id = ${list}`
+        const [ALBUM] = await getDatabase()`
+            SELECT
+                album.name,
+                (
+                    SELECT json_agg(json_build_array(1, image, href))
+                    FROM (
+                        SELECT
+                            'https://beta-storage.vercel.app/' || photo.storage_id || '=s400-c0xff0f0f0f-no-rj' AS image,
+                            '/post/' || photo.id AS href
+                        FROM photography.profile_album_contents contents
+                        JOIN photography.photo photo ON photo.id = contents.photo_id
+                        JOIN photography.profile creator ON creator.id = photo.profile_id
+                        WHERE contents.album_id = album.id
+                            AND NOT creator.hidden
+                        LIMIT 32
+                    ) visible_photos
+                ) AS c
+            FROM photography.profile_album album
+            JOIN photography.profile owner ON owner.id = album.profile_id
+            WHERE album.id = ${list}
+                AND NOT owner.hidden
+        `
 
         if (ALBUM) {
             data[2] = ALBUM.c
@@ -432,6 +628,7 @@ export async function PageHenadleData(
                 select 0 as "0", 'VR' as "1", (select json_agg(a) from (
                     select 1 as "0", 'https://beta-storage.vercel.app/' || c.storage_id || '=s300-c0xff0f0f0f-no-rj' as "1", ('/post/' || c.id) as "2", a.name as "3" from photography.photo c join photography.profile a on c.profile_id = a.id
                     join photography.view_history_photo vhp on vhp.user_id = p.id and vhp.post_id = c.id
+                    where NOT a.hidden OR a.owner_id = ${DL!.user_id}
                     ORDER BY vhp.viewed_at DESC
                     limit 8
                 ) a ) as "2", '' as path
@@ -463,14 +660,75 @@ export async function PageHenadleData(
             element
         }
     } else if (path == "/create") {
+        const createI18n: CreateScreenI18n = [
+            [
+                "Create type",
+                "Post",
+                "Story post",
+                "Create a post",
+                "Upload an image at its original aspect ratio.",
+                "Choose image",
+            ],
+            [
+                ["Zoom", "Radius", "Blur", "Shadow", "Background dim"],
+                [
+                    "Type your story text",
+                    "Select a text layer",
+                    "https://your-link.com",
+                    "Link label",
+                    ["Classic", "Modern", "Typewriter", "Elegant"],
+                    "Link URL",
+                    "Cancel",
+                    "Edit text",
+                    "Done",
+                    "Text",
+                    "Font",
+                    "Size",
+                    "Layer",
+                    "Color",
+                    "Delete",
+                    "Link",
+                    "Text",
+                ],
+                [
+                    "Canvas Open",
+                    "Center image",
+                    "Add text",
+                    "Add link",
+                    "Delete text",
+                    "Export PNG",
+                    "Export JPG",
+                    "Framed layout",
+                    "Fill canvas",
+                    "Add image layer",
+                    "Remove image",
+                    "Add image",
+                    "Save image",
+                    "Share story",
+                    "Upload story",
+                ],
+                [
+                    "Uploading {kind}",
+                    "{kind} upload failed",
+                    "Upload succeeded, but the post link was invalid",
+                    "Upload complete. Opening post",
+                    "Preparing story image",
+                    "Could not prepare story image",
+                    "post",
+                    "story",
+                    "Unable to initialize the editor",
+                ],
+            ],
+        ]
+        data[6] = [[], null, createI18n]
         const requestedIds = searchParams?.get("r")
         if (requestedIds) {
             const ids = [...new Set(requestedIds.split(",").map((id) => id.trim()))]
             const invalidId = ids.some((id) => !/^[A-Za-z0-9_-]{1,128}$/.test(id))
             if (invalidId) {
-                data[6] = [[], I18N["create.invalid_ids"]]
+                data[6] = [[], I18N["create.invalid_ids"], createI18n]
             } else if (ids.length > 9) {
-                data[6] = [[], I18N["create.max_posts"]]
+                data[6] = [[], I18N["create.max_posts"], createI18n]
             } else {
                 const database = getDatabase()
                 const posts = await database`
@@ -486,6 +744,7 @@ export async function PageHenadleData(
                     FROM photography.photo p
                     JOIN photography.profile a ON a.id = p.profile_id
                     WHERE p.id::text = ANY(${database.array(ids)}::text[])
+                        AND NOT a.hidden
                     ORDER BY array_position(${database.array(ids)}::text[], p.id::text)
                 `
                 const createPosts: CreateScreenPost[] = posts.map((post): CreateScreenPost => [
@@ -498,17 +757,59 @@ export async function PageHenadleData(
                     String(post.postHref),
                     String(post.createdAt),
                 ])
-                data[6] = [createPosts, createPosts.length ? null : I18N["create.no_posts"]]
+                data[6] = [createPosts, createPosts.length ? null : I18N["create.no_posts"], createI18n]
             }
-        } else {
-            data[6] = null
         }
     } else if (path.startsWith("/post/")) {
         path = path.slice(6);
         const UID = DL?.user_id || -1
-        const [profile] = await getDatabase()`select a.name,a.handle,p.base_color, p.id, p.storage_id, a.storage_id as sid , p.description, COALESCE((to_jsonb(p)->>'cache_like')::bigint, 0) as cache_like, COALESCE((to_jsonb(p)->>'cache_dislike')::bigint, 0) as cache_dislike, (select id from photography.profile where (${UID} <> -1 AND a.owner_id = ${UID})) as u_id from photography.photo p join photography.profile a on p.profile_id = a.id where p.id = ${path}`
+        const database = getDatabase()
+        const [profile] = await database`
+            SELECT
+                a.name,
+                a.handle,
+                p.base_color,
+                p.id,
+                p.storage_id,
+                a.storage_id AS sid,
+                p.description,
+                p.content_id::text AS content_id,
+                COALESCE((to_jsonb(p)->>'cache_like')::bigint, 0) AS cache_like,
+                COALESCE((to_jsonb(p)->>'cache_dislike')::bigint, 0) AS cache_dislike,
+                (
+                    SELECT viewer.id
+                    FROM photography.profile viewer
+                    WHERE ${UID} <> -1
+                        AND viewer.owner_id = ${UID}
+                    LIMIT 1
+                ) AS viewer_id,
+                (a.owner_id = ${UID}) AS is_owner
+            FROM photography.photo p
+            JOIN photography.profile a ON p.profile_id = a.id
+            WHERE p.id = ${path}
+                AND (NOT a.hidden OR a.owner_id = ${UID})
+        `
         if (profile) {
-            const D = profile.u_id ? `p=${profile.id}&v=${profile.u_id}&l=${Date.now()}` : null
+            const D = profile.viewer_id ? `p=${profile.id}&v=${profile.viewer_id}&l=${Date.now()}` : null
+            let nextPostHref: string | null = null
+            if (profile.content_id) {
+                const [relatedPost] = await database`
+                    SELECT related.id::text AS id
+                    FROM photography.photo related
+                    JOIN photography.profile related_profile ON related_profile.id = related.profile_id
+                    WHERE related.id::text <> ${String(profile.id)}
+                        AND NOT related_profile.hidden
+                        AND related.content_id IS NOT NULL
+                        AND bit_count(
+                            related.content_id # ${String(profile.content_id)}::bit(64)
+                        ) BETWEEN 1 AND 12
+                    ORDER BY
+                        bit_count(related.content_id # ${String(profile.content_id)}::bit(64)),
+                        related.created_at DESC
+                    LIMIT 1
+                `
+                if (relatedPost) nextPostHref = `/post/${relatedPost.id}`
+            }
             data[7][0] = profile.description
                 ? profile.description
                 : I18N["post.default_title"].replace("{name}", profile.name)
@@ -530,7 +831,9 @@ export async function PageHenadleData(
                 profile.base_color,
                 undefined,
                 D ? `${JSON.stringify([D, createHash("sha256").update(`${D}\n${process.env.PASS}`).digest("base64url")])}` : undefined,
-                [Number(profile.cache_like || 0), Number(profile.cache_dislike || 0)]
+                [Number(profile.cache_like || 0), Number(profile.cache_dislike || 0)],
+                profile.is_owner === true,
+                nextPostHref,
             ]
         } else {
 
@@ -543,7 +846,7 @@ export async function PageHenadleData(
         const parameters = decodeSearchParameters(searchParams?.get("pp") || null)
         const sort = parameters.sort
         const type = parameters.type
-        data[10] = [
+        extra = [0, [
             ["Sort by", [
                 [0, "Relevance"],
                 [1, "Newest"],
@@ -562,7 +865,7 @@ export async function PageHenadleData(
                 return [tokenSort, tokenType, encodeSearchParameters(tokenSort, tokenType)]
             }),
             [sort, type],
-        ]
+        ]]
         const continuation = decodeSearchContinuation(searchParams?.get("continuation") || null)
         const database = getDatabase()
         const pageSize = 32
@@ -578,6 +881,7 @@ export async function PageHenadleData(
                     NULL::timestamptz AS created_at,
                     0::bigint AS views
                 FROM photography.profile p
+                WHERE NOT p.hidden
 
                 UNION ALL
 
@@ -591,6 +895,8 @@ export async function PageHenadleData(
                     p.created_at,
                     COALESCE(v.views, 0)::bigint AS views
                 FROM photography.photo p
+                JOIN photography.profile owner ON owner.id = p.profile_id
+                    AND NOT owner.hidden
                 LEFT JOIN (
                     SELECT post_id, SUM(view_count) AS views
                     FROM photography.view_history_photo
@@ -607,7 +913,9 @@ export async function PageHenadleData(
                             SELECT i.storage_id
                             FROM photography.profile_album_contents ac
                             JOIN photography.photo i ON i.id = ac.photo_id
+                            JOIN photography.profile image_owner ON image_owner.id = i.profile_id
                             WHERE ac.album_id = a.id
+                                AND NOT image_owner.hidden
                             ORDER BY ac.id DESC
                             LIMIT 1
                         ) || '=s400-c0xff0f0f0f-no-rj',
@@ -619,6 +927,8 @@ export async function PageHenadleData(
                     a.created_at,
                     COALESCE(a.content_count, 0)::bigint AS views
                 FROM photography.profile_album a
+                JOIN photography.profile owner ON owner.id = a.profile_id
+                    AND NOT owner.hidden
             )
             SELECT
                 type,
@@ -693,42 +1003,10 @@ export async function PageHenadleData(
         data[4] = [
             [1, "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fca5a5'/%3E%3Cstop offset='100%25' stop-color='%23f472b6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='500' height='100' rx='0' fill='%23fff1f2'/%3E%3Crect x='220' y='20' width='60' height='60' rx='16' fill='url(%23g)'/%3E%3C/svg%3E", I18N["about.banner.alt"], "_a001"],
 
-            [0, "Yothness Photo, " + I18N["about.h1"], "h1"],
-
-            [0, I18N["about.tagline"], "h2"],
-            [0, I18N["about.intro"], "p"],
-
-            [0, I18N["about.perspective.title"], "h2"],
-            [0, I18N["about.perspective.portfolio"], "p"],
-            [0, I18N["about.perspective.interface"], "p"],
-            [0, I18N["about.perspective.gallery"], "p"],
-
-            [0, I18N["about.identity.title"], "h2"],
-            [0, I18N["about.identity.space.title"], "h3"],
-            [0, I18N["about.identity.space"], "p"],
-            [0, I18N["about.identity.galleries.title"], "h3"],
-            [0, I18N["about.identity.galleries"], "p"],
-            [0, I18N["about.identity.discovery.title"], "h3"],
-            [0, I18N["about.identity.discovery"], "p"],
-
-            [0, I18N["about.visual.title"], "h2"],
-            [0, I18N["about.visual.description"], "p"],
-            [0, I18N["about.visual.tagline"], "p"],
-
-            [0, I18N["about.platforms.title"], "h2"],
-            [0, I18N["about.platforms.description"], "p"],
-            [0, I18N["about.platforms.portfolio"], "p"],
-            [0, I18N["about.platforms.purpose"], "p"],
-
-            [0, I18N["about.community.title"], "h2"],
-            [0, I18N["about.community.description"], "p"],
-
-            [0, I18N["about.philosophy.title"], "h2"],
-            [0, I18N["about.philosophy.description"], "p"],
-
-            [0, I18N["about.welcome.title"], "h2"],
-            [0, I18N["about.welcome.subtitle"], "h3"],
-            [0, I18N["about.welcome.tagline"], "p"],
+            [0, I18N["about.h1"], "h1"],
+            [0, I18N["about.span"], "wadl"],
+            [2, "Company: Yotheness", "https://yothness.vercel.app"],
+          
         ]
     } else {
 
@@ -818,7 +1096,9 @@ SELECT
                                             SELECT i.storage_id
                                             FROM photography.profile_album_contents ac
                                             JOIN photography.photo i ON ac.photo_id = i.id
+                                            JOIN photography.profile image_owner ON image_owner.id = i.profile_id
                                             WHERE ac.album_id = a.id
+                                                AND NOT image_owner.hidden
                                             ORDER BY ac.id DESC
                                             LIMIT 1
                                         ) || '=s300-c0xff0f0f0f-no-rj',
@@ -830,7 +1110,9 @@ SELECT
                                         SELECT i.base_color
                                         FROM photography.profile_album_contents ac
                                         JOIN photography.photo i ON ac.photo_id = i.id
+                                        JOIN photography.profile image_owner ON image_owner.id = i.profile_id
                                         WHERE ac.album_id = a.id
+                                            AND NOT image_owner.hidden
                                         ORDER BY ac.id DESC
                                         LIMIT 1
                                     ),
@@ -877,6 +1159,9 @@ SELECT
                         FROM photography.photo_repost repost
                         JOIN photography.photo photo
                             ON photo.id::text = repost.post_id
+                        JOIN photography.profile source_profile
+                            ON source_profile.id = photo.profile_id
+                            AND NOT source_profile.hidden
                         WHERE to_regclass('photography.photo_repost') IS NOT NULL
                             AND repost.user_id = _.owner_id
                             AND photo.profile_id <> _.id
@@ -892,7 +1177,9 @@ SELECT
                                     SELECT i.storage_id
                                     FROM photography.profile_album_contents ac
                                     JOIN photography.photo i ON ac.photo_id = i.id
+                                    JOIN photography.profile image_owner ON image_owner.id = i.profile_id
                                     WHERE ac.album_id = a.id
+                                        AND NOT image_owner.hidden
                                     ORDER BY ac.id DESC
                                     LIMIT 1
                                 ) || '=s300-c0xff0f0f0f-no-rj',
@@ -904,7 +1191,9 @@ SELECT
                                 SELECT i.base_color
                                 FROM photography.profile_album_contents ac
                                 JOIN photography.photo i ON ac.photo_id = i.id
+                                JOIN photography.profile image_owner ON image_owner.id = i.profile_id
                                 WHERE ac.album_id = a.id
+                                    AND NOT image_owner.hidden
                                 ORDER BY ac.id DESC
                                 LIMIT 1
                             ),
@@ -923,10 +1212,12 @@ SELECT
             END
     ) AS content
 FROM photography.profile _
-WHERE
+WHERE (
     (${ID} <> '' AND _.id = ${ID})
     OR (${HANDLE} <> '' AND _.handle = ${HANDLE})
     OR (${NAME} <> '' AND _.name ILIKE ${NAME})
+)
+    AND (NOT _.hidden OR _.owner_id = ${DL?.user_id ?? -1})
 LIMIT 1;`
         if (userData) {
             if (isPageRenderApplication) {
@@ -1009,5 +1300,5 @@ LIMIT 1;`
             ]
         }
     }
-    return data
+    return [data, extra]
 }

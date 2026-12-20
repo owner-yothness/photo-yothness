@@ -3,10 +3,11 @@ import { getDatabase } from "../../databases/sql";
 import Lang from "../../internationalization/language.json";
 import { Auth$getDataLoginData } from "../auth/api";
 
-type PostAction = "status" | "like" | "dislike" | "repost"
+type PostAction = "status" | "like" | "dislike" | "repost" | "delete"
 
 function isPostAction(value: FormDataEntryValue | null): value is PostAction {
-    return value === "status" || value === "like" || value === "dislike" || value === "repost"
+    return value === "status" || value === "like" || value === "dislike" ||
+        value === "repost" || value === "delete"
 }
 
 export async function handlePostAction(c: Context) {
@@ -90,12 +91,72 @@ export async function handlePostAction(c: Context) {
         if (!user) return c.json({ ok: false, error: I18N["post.signin_required"] }, 401)
         const result = await database.begin(async (transaction) => {
             const [post] = await transaction`
-                SELECT id::text AS id
-                FROM photography.photo
-                WHERE id::text = ${postId}
-                FOR UPDATE
+                SELECT p.id::text AS id, p.storage_id, profile.owner_id::text AS owner_id
+                FROM photography.photo p
+                JOIN photography.profile profile ON profile.id = p.profile_id
+                WHERE p.id::text = ${postId}
+                FOR UPDATE OF p
             `
-            if (!post) return { notFound: true as const }
+            if (!post) return { type: "not_found" as const }
+
+            if (action === "delete") {
+                if (String(post.owner_id) !== String(user.user_id)) {
+                    return { type: "forbidden" as const }
+                }
+
+                const storageId = String(post.storage_id || "")
+                if (!storageId) throw new Error("Post has no storage ID")
+                const [otherReference] = await transaction`
+                    SELECT id
+                    FROM photography.photo
+                    WHERE storage_id = ${storageId} AND id::text <> ${postId}
+                    LIMIT 1
+                `
+                if (!otherReference) {
+                    const storageKey = storageId.startsWith("i_")
+                        ? storageId.slice(2)
+                        : storageId
+                    await transaction`
+                        INSERT INTO photography.delete_pending (post_id, storage_key, expires_at)
+                        VALUES (${postId}, ${storageKey}, now() + INTERVAL '2 months')
+                        ON CONFLICT (post_id) DO NOTHING
+                    `
+                }
+
+                const albumItems = await transaction`
+                    DELETE FROM photography.profile_album_contents
+                    WHERE photo_id::text = ${postId}
+                    RETURNING album_id::text AS album_id
+                `
+                for (const albumId of new Set(albumItems.map((item) => String(item.album_id)))) {
+                    await transaction`
+                        UPDATE photography.profile_album
+                        SET content_count = (
+                            SELECT count(*)::int
+                            FROM photography.profile_album_contents
+                            WHERE album_id::text = ${albumId}
+                        )
+                        WHERE id::text = ${albumId}
+                    `
+                }
+
+                await transaction`
+                    DELETE FROM photography.photo_like WHERE post_id = ${postId}
+                `
+                await transaction`
+                    DELETE FROM photography.photo_dislike WHERE post_id = ${postId}
+                `
+                await transaction`
+                    DELETE FROM photography.photo_repost WHERE post_id = ${postId}
+                `
+                await transaction`
+                    DELETE FROM photography.view_history_photo WHERE post_id::text = ${postId}
+                `
+                await transaction`
+                    DELETE FROM photography.photo WHERE id::text = ${postId}
+                `
+                return { type: "deleted" as const }
+            }
 
             if (action === "like") {
                 const [removed] = await transaction`
@@ -179,10 +240,14 @@ export async function handlePostAction(c: Context) {
                 liked: state.liked === true,
                 disliked: state.disliked === true,
                 reposted: state.reposted === true,
+                type: "updated" as const,
             }
         })
 
-        if (result.notFound) return c.json({ ok: false, error: I18N["post.not_found"] }, 404)
+        if (result.type === "not_found" || result.type === "forbidden") {
+            return c.json({ ok: false, error: I18N["post.not_found"] }, 404)
+        }
+        if (result.type === "deleted") return c.json({ ok: true, deleted: true })
         return c.json({ ok: true, ...result })
     } catch (error) {
         console.error("Post action failed", error)

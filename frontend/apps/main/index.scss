@@ -180,6 +180,21 @@ body[loading] {
     }
 }
 
+.wadl {
+    font-size: 24px;
+    font-weight: 300;
+}
+
+body[path="/about"] {
+
+    h1,
+    .wadl {
+        max-width: 600px;
+        display: block;
+        margin: 2rem auto;
+    }
+}
+
 .Ui {
     &Grid {
         margin: 0 8px;
@@ -190,6 +205,7 @@ body[loading] {
 
     &Header {
         window-drag: move;
+        z-index: 100;
         height: 64px;
         display: flex;
         align-items: center;
@@ -572,7 +588,7 @@ a[selected] i {
 
 body[path="/about"] [role=main] {
     padding: 8px;
-    font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
+    font-family: 'Franklin Gothic Medium', Roboto, 'Arial Narrow', Arial, sans-serif;
 
     h1 {
         font-size: 4rem;
@@ -944,6 +960,80 @@ body[path="/"] [role=main] {
     }
 }
 
+.UiLanguagePicker {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.UiLanguageButton {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+
+    i {
+        font-size: 21px;
+        font-style: normal;
+    }
+
+    &:hover,
+    &[aria-expanded="true"] {
+        background: #8882;
+    }
+}
+
+.UiLanguageMenu {
+    position: fixed;
+    z-index: 1000;
+    top: 0;
+    left: 0;
+    display: grid;
+    width: max-content;
+    min-width: 180px;
+    max-height: min(70vh, 480px);
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid #0002;
+    border-radius: 14px;
+    background: var(--UiGuideBgMobile);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 28px #0003;
+
+    &[hidden] {
+        display: none !important;
+    }
+
+    button {
+        min-height: 38px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 9px;
+        color: inherit;
+        background: transparent;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+
+        &:hover,
+        &[aria-current="true"] {
+            background: #8882;
+        }
+
+        &[aria-current="true"] {
+            font-weight: 700;
+        }
+    }
+}
+
+
+
 .use {
     padding: 0;
     min-width: 34px;
@@ -1024,6 +1114,10 @@ body[path="/"] [role=main] {
 }
 
 @media (min-width: 601px) {
+    [role=main] {
+        
+        transition: margin 100ms;
+    }
     .UiGuide {
         position: fixed;
         z-index: 24;
@@ -1042,6 +1136,7 @@ body[path="/"] [role=main] {
         overscroll-behavior: contain;
         background: transparent;
         border-right: 1px solid #8882;
+        transition: width 100ms;
 
         a {
             box-sizing: border-box;
@@ -1117,6 +1212,30 @@ body[path="/"] [role=main] {
     }
 }
 
+body[path="/"][home-feed]>[role=main] {
+    max-width: none;
+    margin: 0 0 0 240px !important;
+    border: 0;
+    padding: 24px;
+    text-align: left;
+}
+
+body[path="/"][home-feed] .UiGrid {
+    margin: 0;
+}
+
+@media (min-width: 601px) and (max-width: 1240px) {
+    body[path="/"][home-feed]>[role=main] {
+        margin-left: 64px !important;
+    }
+}
+
+@media (max-width: 600px) {
+    body[path="/"][home-feed]>[role=main] {
+        margin-left: 0 !important;
+        padding: 16px 16px 88px;
+    }
+}
 
 
 
@@ -1157,7 +1276,7 @@ body[path="/search"] {
         opacity: .7;
     }
 
-    > a {
+    >a {
         padding: 10px 16px;
         border: 1px solid #8884;
         border-radius: 999px;
@@ -1202,8 +1321,8 @@ body[path="/search"] {
     border-radius: 20px;
     background: #8881;
 
-    > h2,
-    > p {
+    >h2,
+    >p {
         margin: 0;
     }
 
@@ -1263,7 +1382,7 @@ body[path="/search"] {
     border: 1px dashed #8886;
     border-radius: 16px;
 
-    > div {
+    >div {
         flex: 1 1 220px;
     }
 
@@ -1297,7 +1416,7 @@ body[path="/search"] {
 }
 
 .StudioPage button,
-.StudioAccountLink > a {
+.StudioAccountLink>a {
     padding: 10px 16px;
     border: 0;
     border-radius: 999px;
@@ -1322,14 +1441,15 @@ body[path="/search"] {
     border-top: 1px solid #8883;
 }
 
-.StudioPost > a,
-.StudioAlbum > img {
+.StudioPost>a,
+.StudioAlbum>img {
     display: block;
     width: 100%;
     overflow: hidden;
     border-radius: 12px;
     background: #8882;
-    aspect-ratio: 4 / 5;
+    height: auto;
+    margin: auto 0;
 
     img {
         width: 100%;
@@ -1338,13 +1458,13 @@ body[path="/search"] {
     }
 }
 
-.StudioPost > a img {
+.StudioPost>a img {
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
-.StudioPost > div,
+.StudioPost>div,
 .StudioAlbumDetails {
     display: grid;
     align-content: start;
@@ -1399,7 +1519,7 @@ body[path="/search"] {
     display: grid;
     gap: 8px;
 
-    > div {
+    >div {
         display: flex;
         justify-content: space-between;
         gap: 12px;
@@ -1675,6 +1795,28 @@ body[path="/search"] {
         font-size: 12px;
         opacity: .8;
     }
+
+    .PostDeleteButton {
+        border-color: #c65a5a;
+        color: #ffd1d1;
+        background: #8e303033;
+    }
+
+    .PostNextRelated {
+        display: flex;
+        flex-basis: 100%;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #ffffff24;
+
+        .PostNextStatus {
+            flex: 1 1 100%;
+            font-size: 12px;
+            opacity: .8;
+        }
+    }
 }
 
 .AlbumShareStory {
@@ -1688,4 +1830,14 @@ body[path="/search"] {
     background: #8882;
     font-weight: 600;
     text-decoration: none;
+}
+
+.AboutLink {
+    font-size: 16px;
+    opacity: .8;
+    font-weight: 500;
+
+    &:hover {
+        opacity: 1;
+    }
 }

@@ -69,6 +69,7 @@ export async function removeImage(storageKey: string) {
         },
         redirect: "error",
     })
+    if (response.status === 404) return
     if (!response.ok) {
         throw new Error(`Supabase object removal returned HTTP ${response.status}`)
     }

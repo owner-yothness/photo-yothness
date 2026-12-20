@@ -1,4 +1,4 @@
-import sharp from "sharp"
+import sharp, { type SharpOptions } from "sharp"
 import { UploadError } from "./errors"
 
 const MAX_IMAGE_PIXELS = 80_000_000
@@ -8,6 +8,28 @@ const IMAGE_TYPES: Record<string, string> = {
     png: "image/png",
     webp: "image/webp",
     avif: "image/avif",
+}
+
+async function createContentId(buffer: Buffer, options: SharpOptions) {
+    const { data, info } = await sharp(buffer, options)
+        .rotate()
+        .flatten({ background: "#ffffff" })
+        .resize(9, 8, { fit: "fill" })
+        .greyscale()
+        .raw()
+        .toBuffer({ resolveWithObject: true })
+
+    if (info.channels !== 1 || data.length !== 72) {
+        throw new UploadError(415, "upload.invalid_image")
+    }
+
+    let contentId = ""
+    for (let y = 0; y < 8; y += 1) {
+        for (let x = 0; x < 8; x += 1) {
+            contentId += data[y * 9 + x] > data[y * 9 + x + 1] ? "1" : "0"
+        }
+    }
+    return contentId
 }
 
 export async function inspectImage(buffer: Buffer) {
@@ -36,6 +58,7 @@ export async function inspectImage(buffer: Buffer) {
             throw new UploadError(415, "upload.invalid_image")
         }
 
+        const contentId = await createContentId(buffer, options)
         const colors = new Map<number, number>()
         for (let index = 0; index < data.length; index += info.channels) {
             const red = Math.min(255, Math.round(data[index] / 16) * 16)
@@ -58,6 +81,7 @@ export async function inspectImage(buffer: Buffer) {
             aspect: metadata.width / metadata.height,
             baseColor,
             contentType,
+            contentId,
         }
     } catch (error) {
         if (error instanceof UploadError) throw error

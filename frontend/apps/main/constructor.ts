@@ -1,4 +1,4 @@
-import type { DataPageRenderApplication, SearchFilterData } from "../../../backend/types"
+import type { DataPageRenderApplication, PageRenderResult, SearchFilterData } from "../../../backend/types"
 import { createElement } from "../shared/scripts/utils/document/create";
 import { querySelector, querySelectorAll } from "../shared/scripts/utils/document/selector";
 import { listen, unlisten } from "../shared/scripts/utils/events/simple";
@@ -58,6 +58,77 @@ async function sendDataTracking() {
     }
 }
 
+function initializeLanguagePicker() {
+    const button = document.querySelector<HTMLButtonElement>(".UiLanguageButton")
+    const menu = document.querySelector<HTMLDivElement>(".UiLanguageMenu")
+    if (!button || !menu) return
+
+    const languageOptions = [...menu.querySelectorAll<HTMLButtonElement>("[data-language]")]
+    const languages = new Set(languageOptions.map((option) => option.dataset.language))
+    const positionMenu = () => {
+        const buttonRect = button.getBoundingClientRect()
+        const menuHeight = menu.offsetHeight
+        const menuWidth = menu.offsetWidth
+        const top = buttonRect.bottom + menuHeight + 8 > window.innerHeight
+            ? Math.max(8, buttonRect.top - menuHeight - 8)
+            : buttonRect.bottom + 8
+        const left = Math.max(8, Math.min(
+            window.innerWidth - menuWidth - 8,
+            buttonRect.right - menuWidth
+        ))
+        menu.style.top = `${top}px`
+        menu.style.left = `${left}px`
+    }
+    const closeMenu = () => {
+        menu.hidden = true
+        button.setAttribute("aria-expanded", "false")
+    }
+
+    button.addEventListener("click", (event) => {
+        event.stopPropagation()
+        menu.hidden = !menu.hidden
+        button.setAttribute("aria-expanded", String(!menu.hidden))
+        if (!menu.hidden) positionMenu()
+    })
+    menu.addEventListener("click", (event) => {
+        if (!(event.target instanceof Element)) return
+        const option = event.target.closest<HTMLButtonElement>("[data-language]")
+        const language = option?.dataset.language
+        if (!language || !languages.has(language)) return
+
+        const preferenceCookie = document.cookie
+            .split(";")
+            .map((cookie) => cookie.trim())
+            .find((cookie) => cookie.startsWith("PREF="))
+        const preferences = new URLSearchParams(preferenceCookie?.slice(5) || "")
+        preferences.set("hl", language)
+        const secure = location.protocol === "https:" ? "; Secure" : ""
+        document.cookie = `PREF=${preferences.toString()}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
+        location.reload()
+    })
+    document.addEventListener("click", (event) => {
+        if (
+            event.target instanceof Node &&
+            !button.contains(event.target) &&
+            !menu.contains(event.target)
+        ) {
+            closeMenu()
+        }
+    })
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !menu.hidden) {
+            closeMenu()
+            button.focus()
+        }
+    })
+    window.addEventListener("resize", () => {
+        if (!menu.hidden) positionMenu()
+    })
+    window.addEventListener("scroll", () => {
+        if (!menu.hidden) positionMenu()
+    }, true)
+}
+
 listen(window, "pagehide", sendDataTracking)
 
 
@@ -67,6 +138,7 @@ listen(window, "pagehide", sendDataTracking)
 const next = [...querySelectorAll<HTMLAnchorElement>("a")].filter(a => a.origin == location.origin);
 
 InicializeServerSizeRenderElement()
+initializeLanguagePicker()
 URL_MAST.searchParams.set("hl", app[0])
 allEventForServerSizeRender.fa = (e: Event) => {
     const form = refServerSizeRenderElement.fe as unknown as HTMLFormElement;
@@ -125,12 +197,10 @@ const update = (sk?: boolean) => {
 
         const info = data[1] as Array<[string, string | number]>;
 
-        data = JSON.parse(data[0]) as DataPageRenderApplication
+        data = JSON.parse(data[0]) as PageRenderResult
 
 
-
-
-        data?.[7]?.[0] && (document.title = data[7][0])
+        if (data[0] !== -11) data[0][7]?.[0] && (document.title = data[0][7][0])
         Render(refServerSizeRenderElement.pma, data)
         for (const element of info) {
             URL_MAST.searchParams.set(element[0], String(element[1]))
@@ -234,7 +304,7 @@ listen(document, "change", (event: Event) => {
 listen(document, "keydown", (event: any) => {
     if (event.key === "Escape") closeSearchFilters()
 })
-Render(refServerSizeRenderElement.pma, JSON.parse(refServerSizeRenderElement.pma.getAttribute("jsdata") || "[]"))
+Render(refServerSizeRenderElement.pma, JSON.parse(refServerSizeRenderElement.pma.getAttribute("jsdata") || "null"))
 
 
 
@@ -430,7 +500,14 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
 
 let model: HTMLDivElement = null!;
 
-export async function Render(el: HTMLElement, data: DataPageRenderApplication | null) {
+export async function Render(el: HTMLElement, payload: PageRenderResult | null) {
+    if (!payload) return
+    if (payload[0] === -11) {
+        location.assign(payload[1])
+        return
+    }
+    const [data, extra] = payload
+
     let r = false
     const is = el.hasAttribute("ssr");
     el.removeAttribute("ssr");
@@ -471,12 +548,16 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
     parent.removeChild(el)
 
     document.body.setAttribute("path", location.pathname);
+    document.body.toggleAttribute(
+        "home-feed",
+        location.pathname === "/" && !!data[2]?.length
+    );
     for (const element of next) {
         element.toggleAttribute("selected", location.pathname == element.pathname);
     }
 
     if (location.pathname == "/create") {
-        OpenCanvas(data[6])
+        if (data[6]) OpenCanvas(data[6])
     } else closeCaseOpen()
 
     if (data[9]) {
@@ -662,6 +743,13 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                     className: element[2],
                 }))
             }
+            if (element[0] === 2) {
+                el.appendChild(createElement("a", {
+                    textContent: element[1],
+                    href: element[2],
+                    className: "AboutLink"
+                }))
+            }
             if (element[0] === 1) {
                 el.appendChild(createElement("img", {
                     src: element[1],
@@ -746,7 +834,13 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
                                 ),
                                 createPostActions(
                                     String(data[5][0]),
-                                    data[5][7] || [0, 0]
+                                    data[5][7] || [0, 0],
+                                    {
+                                        canDelete: data[5][8] === true,
+                                        nextPostHref: data[5][9],
+                                        ownerHref: data[5][3][1],
+                                        autoNext: true,
+                                    }
                                 )
                             ]
                         )
@@ -806,12 +900,13 @@ export async function Render(el: HTMLElement, data: DataPageRenderApplication | 
     }, [
 
     ], undefined, el as HTMLDivElement)
+    const searchFilters = extra?.[0] === 0 ? extra[1] : null
     const filterButton = querySelector<HTMLButtonElement>(".UiSearchFilterButton")
-    if (filterButton) filterButton.hidden = location.pathname !== "/search" || !data[10]
-    if (location.pathname === "/search" && data[10]) {
-        main.appendChild(createSearchFilterModal(data[10]))
+    if (filterButton) filterButton.hidden = location.pathname !== "/search" || !searchFilters
+    if (location.pathname === "/search" && searchFilters) {
+        main.appendChild(createSearchFilterModal(searchFilters))
     }
-    if (data[11]) RenderStudio(main, data[11], L)
+    if (extra?.[0] === 1) RenderStudio(main, extra[1], L)
 
     parent.appendChild(el)
     if (location.pathname == "/create") return

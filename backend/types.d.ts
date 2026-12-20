@@ -39,41 +39,38 @@ export type SearchFilterData = [
     Selected: [Sort: number, Type: number]
 ]
 
-export interface StudioPostItem {
-    id: string
-    image: string
-    description: string
-    alt: string
-    createdAt: string
-    views: number
-}
+export type StudioSection = "home" | "posts" | "albums" | "analytics" | "settings"
+export type StudioPostItem = [id: string, image: string, description: string, alt: string, createdAt: string, views: number]
+export type StudioAlbumItem = [id: string, name: string, count: number, cover: string, photos: string[]]
+export type StudioTabs = [LabelTabs: string, Tabs: Array<[Link: string, Text: string]>]
+export type StudioI18n = [
+    Status: [InvalidResponse: string, SaveFailed: string, Saved: string, ConnectionFailed: string],
+    Overview: [Welcome: string, Creator: string, Posts: string, Views: string, Likes: string, CreateStory: string, ManagePosts: string, ManageCollections: string],
+    Posts: [UploadTitle: string, UploadDescription: string, Upload: string, ChooseImage: string, UploadFailed: string, Title: string, Caption: string, ImageDescription: string, Save: string, Views: string, Empty: string],
+    Albums: [NamePlaceholder: string, Create: string, ChoosePost: string, AddPhoto: string, Delete: string, ConfirmDelete: string, Rename: string, Photos: string, IncludedPosts: string, RemovePost: string, Title: string, Description: string, Empty: string],
+    Analytics: [PublishedPosts: string, TotalViews: string, TotalLikes: string, ViewsTitle: string, Empty: string],
+    Settings: [Title: string, Hidden: string, Public: string, HiddenDescription: string, PublicDescription: string, MakePublic: string, Hide: string, AccountTitle: string, AccountDescription: string, OpenAccount: string],
+    Header: [Brand: string, Workspace: string, ViewProfile: string]
+]
+export type StudioPageData = [
+    section: StudioSection,
+    title: string,
+    profile: [name: string, Top: string, hidden: boolean],
+    posts: StudioPostItem[],
+    albums: StudioAlbumItem[],
+    metrics: [posts: number, views: number, likes: number],
+    viewsByDay: [day: string, views: number][],
+    accountUrl: string,
+    tabs: StudioTabs,
+    i18n: StudioI18n
+]
 
-export interface StudioAlbumItem {
-    id: string
-    name: string
-    count: number
-    cover: string
-    photos: string[]
-}
+export type PageExtraData =
+    | [0, SearchFilterData]
+    | [1, StudioPageData]
 
-export interface StudioPageData {
-    section: "home" | "posts" | "albums" | "analytics" | "settings"
-    title: string
-    profile: {
-        name: string
-        handle: string
-        hidden: boolean
-    }
-    posts: StudioPostItem[]
-    albums: StudioAlbumItem[]
-    metrics: {
-        posts: number
-        views: number
-        likes: number
-    }
-    viewsByDay: [Date: string, Views: number][]
-    accountUrl: string
-}
+export type PageRenderPayload = [data: DataPageRenderApplication, extra?: PageExtraData]
+export type PageRenderResult = PageRenderPayload | [-11, string]
 
 export type CreateScreenPost = [
     id: string,
@@ -86,7 +83,61 @@ export type CreateScreenPost = [
     createdAt: string
 ]
 
-export type CreateScreenData = [posts: CreateScreenPost[], error: string | null]
+export type CreateScreenI18n = [
+    CreateMode: [TypeLabel: string, Post: string, StoryPost: string, PostTitle: string, PostDescription: string, ChooseImage: string],
+    Canvas: [
+        Fields: [Zoom: string, Radius: string, Blur: string, Shadow: string, BackgroundDim: string],
+        TextEditor: [
+            StoryPlaceholder: string,
+            SelectLayer: string,
+            LinkPlaceholder: string,
+            LinkLabelPlaceholder: string,
+            Presets: [Classic: string, Modern: string, Typewriter: string, Elegant: string],
+            LinkUrl: string,
+            Cancel: string,
+            EditText: string,
+            Done: string,
+            Text: string,
+            Font: string,
+            Size: string,
+            Layer: string,
+            Color: string,
+            Delete: string,
+            LinkLayer: string,
+            TextLayer: string
+        ],
+        Actions: [
+            OpenCanvas: string,
+            CenterImage: string,
+            AddText: string,
+            AddLink: string,
+            DeleteText: string,
+            ExportPng: string,
+            ExportJpg: string,
+            FramedLayout: string,
+            FillCanvas: string,
+            AddImageLayer: string,
+            RemoveImage: string,
+            AddImage: string,
+            SaveImage: string,
+            ShareStory: string,
+            UploadStory: string
+        ],
+        Upload: [
+            Uploading: string,
+            Failed: string,
+            InvalidPostLink: string,
+            Complete: string,
+            PreparingStory: string,
+            PrepareFailed: string,
+            PostKind: string,
+            StoryKind: string,
+            EditorFailed: string
+        ]
+    ]
+]
+
+export type CreateScreenData = [posts: CreateScreenPost[], error: string | null, i18n: CreateScreenI18n]
 
 export type DataPageRenderApplication = [
     JsonLDData: null | object[],
@@ -111,7 +162,8 @@ export type DataPageRenderApplication = [
     ],
     AboutPage: Array<
         [Type: 0, Text: string, ClassName: string] |
-        [Type: 1, Src: string, Alt: string, ClassName: string]
+        [Type: 1, Src: string, Alt: string, ClassName: string] |
+        [Type: 2, Title: string, Link: string]
     > | null,
     PostModel: [
         Id: string,
@@ -133,7 +185,9 @@ export type DataPageRenderApplication = [
         Color: number,
         isAds?: boolean,
         trackingData?: string,
-        InteractionCounts?: [LikeCount: number, DislikeCount: number]
+        InteractionCounts?: [LikeCount: number, DislikeCount: number],
+        CanDelete?: boolean,
+        NextPostHref?: string | null
     ] | null,
     CreateScreen: CreateScreenData | null,
     PageData: [
@@ -146,8 +200,6 @@ export type DataPageRenderApplication = [
         Fisrt?: [Href: string, Src: string, Aspact: number]
     ] | null,
     ModelRenderScreen?: ModelInfo | null,
-    SearchFilters?: SearchFilterData,
-    StudioPage?: StudioPageData,
 ];
 
 

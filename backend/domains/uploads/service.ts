@@ -27,9 +27,9 @@ export async function uploadPhoto(userId: number, buffer: Buffer) {
     try {
         const [post] = await database`
             INSERT INTO photography.photo
-                (storage_id, description, profile_id, aspect, base_color, alt)
+                (storage_id, description, profile_id, aspect, base_color, alt, content_id)
             VALUES
-                (${storageId}, '', ${profile.id}, ${image.aspect}, ${image.baseColor}, 'Story image')
+                (${storageId}, '', ${profile.id}, ${image.aspect}, ${image.baseColor}, 'Story image', ${image.contentId}::bit(64))
             RETURNING id::text AS id
         `
         if (!post) throw new Error("Photo record was not created")

@@ -52,9 +52,10 @@ export async function PageHenadle(c: Context) {
 
 
 
-    const data = await PageHenadleData(c, c.req.path, HL, clientName, +au, L, url.searchParams, true);
+    const page = await PageHenadleData(c, c.req.path, HL, clientName, +au, L, url.searchParams, true);
 
-    if (data[0] === -11) return c.redirect(data[1])
+    if (page[0] === -11) return c.redirect(page[1])
+    const [data, extra] = page
     if (data[0]) {
         for (const E of data[0]) {
             JSON_LD += `<script type="application/ld+json">${JSON.stringify(E)}</script>`
@@ -63,28 +64,42 @@ export async function PageHenadle(c: Context) {
     const userData = await L
 
     let title = (data[7][0] ? data[7][0] + " - " : "") + "Yothness"
-    const searchParameters = data[10]
+    const searchFilters = extra?.[0] === 0 ? extra[1] : undefined
+    const searchParameters = searchFilters
         ? decodeSearchParameters(url.searchParams.get("pp"))
         : { sort: 0, type: 0 }
-    const selectedPp = data[10]?.[3].find(
+    const selectedPp = searchFilters?.[3].find(
         ([sort, type]) => sort === searchParameters.sort && type === searchParameters.type
     )?.[2] || ""
     const searchValue = escapeHTML(url.searchParams.get("q") || "")
-    let body = `<header class="UiHeader"><a jsnav href="/" class="lmg"><span>Yothness</span> Photo</a><div class="UiSearchBox"><form action="/search" jsaction="submit:fa" jsref="fe"><input type="hidden" name="pp" value="${selectedPp}"><input autocomplete="off" autocorrect="off" placeholder="${I18N["u/search"]}" name="q" value="${searchValue}"><button aria-label="${I18N["u/search"]}"><i>search</i></button></form><button type="button" class="UiSearchFilterButton" aria-label="Search filters" aria-expanded="false" hidden><i>tune</i></button></div>${userData ? `<button class="use" jsmenu="${USER_DATA_UAA}"><img src="https://beta-storage.vercel.app/${userData.data?.profile}=s64-c-k-c0x00ffffff-no-rj"></button>` : `<button class="use" jsmenu="${USER_DATA_UAA}"><i>settings</i></button>`}</header><div class="UiGuide">` +
+    const languageOptions = LANG_LIST.map((language) => {
+        const selected = language === HL ? ' aria-current="true"' : ""
+        const name = Lang[language as keyof typeof Lang].NAME
+        return `<button type="button" role="menuitem" data-language="${escapeHTML(language)}"${selected}>${escapeHTML(name)}</button>`
+    }).join("")
+    let body = `<header class="UiHeader">
+        <a jsnav href="/" class="lmg"><span>Yothness</span> Photo</a>
+        <div class="UiSearchBox"><form action="/search" jsaction="submit:fa" jsref="fe"><input type="hidden" name="pp" value="${selectedPp}"><input autocomplete="off" autocorrect="off" placeholder="${I18N["u/search"]}" name="q" value="${searchValue}"><button aria-label="${I18N["u/search"]}"><i>search</i></button></form><button type="button" class="UiSearchFilterButton" aria-label="Search filters" aria-expanded="false" hidden><i>tune</i></button></div>
+        <div class="UiLanguagePicker">
+            <button type="button" class="UiLanguageButton" aria-label="Change language" aria-expanded="false" aria-haspopup="menu"><i>language</i></button>
+        </div>
+        ${userData ? `<button class="use" jsmenu="${USER_DATA_UAA}"><img src="https://beta-storage.vercel.app/${userData.data?.profile}=s64-c-k-c0x00ffffff-no-rj"></button>` : `<button class="use" jsmenu="${USER_DATA_UAA}"><i>settings</i></button>`}
+    </header><div class="UiLanguageMenu" role="menu" hidden>${languageOptions}</div><div class="UiGuide">` +
         `<a jsnav href="/" aria-label="${I18N["u/home"]}"><i>home</i><span>${I18N["u/home"]}</span></a>` +
         `<a jsnav href="/feed"><i>explore</i><span>${I18N["nav.feed"]}</span></a>` +
         `<a jsnav href="/create" aria-label="${I18N["u/create"]}"><i>add</i><span>${I18N["u/create"]}</span></a>` +
         `<a jsnav href="/feed/follow"><i>favorite</i><span>${I18N["nav.follow"]}</span></a>` +
         `<a jsnav href="/feed/you"><i>person</i><span>${I18N["nav.you"]}</span></a>` +
+        `<a jsnav href="/about"><i>info</i><span>${I18N["u/about"]}</span></a>` +
 
-        `</div><div jsref="pma" role="main" jsdata="${escapeHTML(JSON.stringify(data))}" ssr><div class="sp2"></div></div>`
+        `</div><div jsref="pma" role="main" jsdata="${escapeHTML(JSON.stringify(page))}" ssr><div class="sp2"></div></div>`
 
     const YOTH_VALUE_AUTH = [
         HL,
         createRealtimeToken()
     ]
 
-    return c.html(`<!doctype html><html itemscope itemtype="http://schema.org/WebPage" lang="${I18N.ID}"><head><meta charset="UTF-8">${JSON_LD}<img style="display:none" src="https://beta-storage.vercel.app/gen_204"/><link rel="search" type="application/opensearchdescription+xml" href="/opensearch?hl=${HL}" title="Yothness"><link href="${IMAGE_FAVICON_MAIN}" rel="icon"><meta name="theme-color" content="#fff"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#211"><meta content="width=device-width,minimum-scale=1.0" name="viewport"><meta content="dark_light" name="color-scheme"><meta content="origin" name="referrer"><title>${escapeHTML(title)}</title><script nonce="${nonce}">window._startAt=Date.now()</script><link href="${MAIN_CSS}" rel="stylesheet" nonce="${nonce}"><style>[hidden]{display:none}</style></head><body dir="${I18N.DIR}"><script nonce="${nonce}">window.yva=${JSON.stringify(YOTH_VALUE_AUTH)}</script>${body}<script src="${MAIN_JS}" defer nonce="${nonce}"></script>${!userData ? `<iframe src="${AUTH_HOST}&hl=${HL}&passive=true&continue=${encodeURIComponent(url.origin + "/handle_login?passive=mode")}" style="display:none">` : ""}</body></html>`, 200, {
+    return c.html(`<!doctype html><html itemscope itemtype="http://schema.org/WebPage" lang="${I18N.ID}"><head><meta charset="UTF-8">${JSON_LD}<img style="display:none" src="https://beta-storage.vercel.app/gen_204"/><link rel="search" type="application/opensearchdescription+xml" href="/opensearch?hl=${HL}" title="Yothness"><link href="${IMAGE_FAVICON_MAIN}" rel="icon"><meta name="theme-color" content="#fff"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#211"><meta content="width=device-width,minimum-scale=1.0" name="viewport"><meta content="dark light" name="color-scheme"><meta content="origin" name="referrer"><title>${escapeHTML(title)}</title><script nonce="${nonce}">window._startAt=Date.now()</script><link href="${MAIN_CSS}" rel="stylesheet" nonce="${nonce}"><style>[hidden]{display:none}</style></head><body dir="${I18N.DIR}"><script nonce="${nonce}">window.yva=${JSON.stringify(YOTH_VALUE_AUTH)}</script>${body}<script src="${MAIN_JS}" defer nonce="${nonce}"></script>${!userData ? `<iframe src="${AUTH_HOST}&hl=${HL}&passive=true&continue=${encodeURIComponent(url.origin + "/handle_login?passive=mode")}" style="display:none">` : ""}</body></html>`, 200, {
         "X-Content-Type-Options": "nosniff",
         'X-UA-Compatible': 'IE=edge',
         "Cache-Control": "private,max-age=0",

@@ -5,11 +5,23 @@ import { fadeIn, slideOut } from "./animations"
 import { STORY_HEIGHT, STORY_WIDTH } from "./config"
 import { StoryEditor } from "./editor"
 import { pickImageFile } from "./image"
-import { createToolbar } from "./toolbar"
+import { createToolbar, uploadImage } from "./toolbar"
 import type { CreateScreenData } from "../../../../backend/types"
 
 let root: HTMLDivElement = null!
 let editor: StoryEditor | null = null
+let stage: HTMLDivElement = null!
+let postPanel: HTMLElement = null!
+let modeButtons: HTMLButtonElement[] = []
+
+function setMode(mode: "post" | "story-post") {
+    root.setAttribute("create-mode", mode)
+    postPanel.hidden = mode !== "post"
+    stage.hidden = mode !== "story-post"
+    modeButtons.forEach((button, index) => {
+        button.setAttribute("aria-pressed", String(mode === (index === 0 ? "post" : "story-post")))
+    })
+}
 
 function build() {
     const canvas = createElement(
@@ -53,7 +65,7 @@ function build() {
         [],
         { click: () => pickImageFile((file) => editor!._loadFile(file)) }
     )
-    const stage = createElement("div", { className: "UICanvasStage" }, [
+    stage = createElement("div", { className: "UICanvasStage" }, [
         canvas,
         textCanvas,
         activeTextCanvas,
@@ -66,11 +78,40 @@ function build() {
     })
 
     stage.append(...createToolbar(editor))
-    root.appendChild(stage)
+
+    const uploadStatus = createElement("span", { className: "UICreatePostStatus", role: "status" })
+    postPanel = createElement("section", { className: "UICreatePostPanel", hidden: true }, [
+        createElement("div", { className: "UICreatePostIcon", textContent: "add_photo_alternate" }),
+        createElement("h1", { textContent: "Create a post" }),
+        createElement("p", { textContent: "Upload an image at its original aspect ratio." }),
+        createElement("button", { className: "UICreatePostButton", textContent: "Choose image" }, [], {
+            click: () => pickImageFile((file) => uploadImage(file, file.name, "post", uploadStatus)),
+        }),
+        uploadStatus,
+    ])
+    modeButtons = ["Post", "Story post"].map((label, index) =>
+        createElement("button", {
+            type: "button",
+            textContent: label,
+        }, [], {
+            click: () => setMode(index === 0 ? "post" : "story-post"),
+        })
+    )
+    const modeToggle = createElement("div", {
+        className: "UICreateModeToggle",
+        role: "group",
+        ariaLabel: "Create type",
+    }, modeButtons)
+
+    root.append(modeToggle, postPanel, stage)
+    setMode("story-post")
 }
 
 export async function OpenCanvas(data: CreateScreenData | null = null) {
     if (!root) build()
+    if (data?.[0].length || new URLSearchParams(location.search).has("r")) {
+        setMode("story-post")
+    }
     document.body.appendChild(root)
     await fadeIn(root)
     const hint = root.querySelector<HTMLDivElement>(".UICanvasHint")

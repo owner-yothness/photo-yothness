@@ -5,6 +5,7 @@ import { PageHenadle } from "../pages/_handles/main";
 import { getDatabase } from "../databases/sql";
 import { PageHenadleData } from "../domains/pages/data";
 import { handlePostAction } from "../domains/posts/actions";
+import { handleDeletePending } from "../domains/posts/delete-pending";
 import { handleImageUpload } from "../domains/uploads/handler";
 import { handleProfileAction } from "../domains/profiles/actions";
 import { handleStudioAction } from "../domains/studio/actions";
@@ -24,6 +25,7 @@ export class ServerApplication extends FramewerkServer.Hono {
         
         this.post("/_/Run/Upload", handleImageUpload)
         this.post("/_/Run/PostAction", handlePostAction)
+        this.get("/_/Cron/DeletePending", handleDeletePending)
         this.post("/_/Run/ProfileAction", handleProfileAction)
         this.post("/_/Run/StudioAction", handleStudioAction)
         this.post("/_/Run/Application", ServerApplication["/_/Run/Application"])
@@ -77,7 +79,14 @@ export class ServerApplication extends FramewerkServer.Hono {
                 if (D[0] && D[1] && createHash("sha256").update(`${D[0]}\n${process.env.PASS}`).digest("base64url") === D[1]) {
                     const data = new URLSearchParams(D[0])
                     if (P === 36 && (+data.get("t")! - Date.now()) < ONE_DAY) { // traking
-                        Prom = getDatabase()`INSERT INTO photography.view_history_photo (user_id, post_id, view_count) VALUES (${data.get("v")}, ${data.get("p")}, 1) ON CONFLICT (user_id, post_id) DO UPDATE SET view_count = photography.view_history_photo.view_count + 1`
+                        Prom = getDatabase()`
+                            INSERT INTO photography.view_history_photo (user_id, post_id, view_count)
+                            SELECT ${data.get("v")}, photo.id, 1
+                            FROM photography.photo photo
+                            WHERE photo.id::text = ${data.get("p")}
+                            ON CONFLICT (user_id, post_id) DO UPDATE
+                            SET view_count = photography.view_history_photo.view_count + 1
+                        `
                     }
 
                     try {

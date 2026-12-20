@@ -55,48 +55,59 @@ function button(text: string, onClick: (() => void), icon?: string) {
     })
 }
 
-interface StoryUploadReply {
+interface UploadReply {
     ok: boolean
     error?: string
     href?: string
 }
 
-function isStoryUploadReply(value: unknown): value is StoryUploadReply {
+function isUploadReply(value: unknown): value is UploadReply {
     return typeof value === "object" && value !== null && "ok" in value && typeof value.ok === "boolean"
 }
 
 let uploadInProgress = false
+
+function sendImage(image: Blob, filename: string, kind: string, status: HTMLElement) {
+    status.textContent = `Uploading ${kind}`
+    const formData = new FormData()
+    formData.append("image", image, filename)
+
+    const endpoint = new URL("/_/Run/Upload", location.origin)
+    endpoint.searchParams.set("authuser", new URLSearchParams(location.search).get("au") || "0")
+    endpoint.searchParams.set("hl", app[0])
+    const request = CreateRequest(endpoint.href, {}, "json")
+    request._send(formData, (response) => {
+        if (!isUploadReply(response) || !response.ok) {
+            console.error(`${kind} upload failed`, response)
+            uploadInProgress = false
+            status.textContent = isUploadReply(response)
+                ? response.error || `${kind} upload failed`
+                : `${kind} upload failed`
+            return
+        }
+        if (!response.href || !/^\/post\/[A-Za-z0-9_-]+$/.test(response.href)) {
+            console.error(`${kind} upload returned an invalid post link`)
+            uploadInProgress = false
+            status.textContent = "Upload succeeded, but the post link was invalid"
+            return
+        }
+        status.textContent = "Upload complete. Opening post"
+        location.assign(response.href)
+    })
+}
+
+export function uploadImage(image: Blob, filename: string, kind: string, status: HTMLElement) {
+    if (uploadInProgress) return
+    uploadInProgress = true
+    sendImage(image, filename, kind, status)
+}
 
 function uploadStoryImage(editor: StoryEditor, status: HTMLElement) {
     if (uploadInProgress) return
     uploadInProgress = true
     status.textContent = "Preparing story image"
     void editor._createImageBlob().then((blob) => {
-        const formData = new FormData()
-        formData.append("image", blob, "story.png")
-
-        const endpoint = new URL("/_/Run/Upload", location.origin)
-        endpoint.searchParams.set("authuser", new URLSearchParams(location.search).get("au") || "0")
-        endpoint.searchParams.set("hl", app[0])
-        const request = CreateRequest(endpoint.href, {}, "json")
-        request._send(formData, (response) => {
-            if (!isStoryUploadReply(response) || !response.ok) {
-                console.error("Story image upload failed", response)
-                uploadInProgress = false
-                status.textContent = isStoryUploadReply(response)
-                    ? response.error || "Story upload failed"
-                    : "Story upload failed"
-                return
-            }
-            if (!response.href || !/^\/post\/[A-Za-z0-9_-]+$/.test(response.href)) {
-                console.error("Story image upload returned an invalid post link")
-                uploadInProgress = false
-                status.textContent = "Upload succeeded, but the post link was invalid"
-                return
-            }
-            status.textContent = "Upload complete. Opening post"
-            location.assign(response.href)
-        })
+        sendImage(blob, "story.png", "story", status)
     }).catch((error) => {
         console.error("Failed to prepare story image upload", error)
         uploadInProgress = false

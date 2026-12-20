@@ -1,4 +1,4 @@
-import type { StudioPageData } from "../../../backend/types"
+import type { StudioI18n, StudioPageData } from "../../../backend/types"
 import { createElement } from "../shared/scripts/utils/document/create"
 import { listen } from "../shared/scripts/utils/events/simple"
 import { app, CreateRequest } from "./conf"
@@ -23,35 +23,35 @@ function actionEndpoint() {
     return endpoint.href
 }
 
-function sendAction(body: FormData, status: HTMLElement, successMessage = "Saved") {
+function sendAction(body: FormData, status: HTMLElement, text: StudioI18n[0]) {
     try {
         CreateRequest(actionEndpoint(), {}, "json")._send(body, (reply: unknown) => {
             if (!isStudioActionReply(reply)) {
-                status.textContent = "The server returned an invalid response"
+                status.textContent = text[0]
                 return
             }
             if (!reply.ok) {
-                status.textContent = reply.error || "Could not save your changes"
+                status.textContent = reply.error || text[1]
                 return
             }
-            status.textContent = successMessage
+            status.textContent = text[2]
             window.setTimeout(() => location.reload(), 150)
         })
     } catch (error) {
         console.error("Studio request failed", error)
-        status.textContent = "Could not reach the server"
+        status.textContent = text[3]
     }
 }
 
-function bindActionForm(form: HTMLFormElement, status: HTMLElement) {
+function bindActionForm(form: HTMLFormElement, status: HTMLElement, text: StudioI18n[0]) {
     listen(form, "submit", (event) => {
         event.preventDefault()
         const body = new FormData(form)
-        sendAction(body, status)
+        sendAction(body, status, text)
     })
 }
 
-function createActionForm(action: string, controls: Node[], submitLabel: string) {
+function createActionForm(action: string, controls: Node[], submitLabel: string, text: StudioI18n[0]) {
     const status = statusElement()
     const form = createElement("form", { className: "StudioForm" }, [
         createElement("input", { type: "hidden", name: "action", value: action }),
@@ -59,23 +59,16 @@ function createActionForm(action: string, controls: Node[], submitLabel: string)
         createElement("button", { type: "submit", textContent: submitLabel }),
         status,
     ])
-    bindActionForm(form, status)
+    bindActionForm(form, status, text)
     return form
 }
 
-function createNavigation(section: StudioPageData["section"]) {
-    const links: Array<[string, string, StudioPageData["section"]]> = [
-        ["/studio", "Overview", "home"],
-        ["/studio/posts", "Posts and uploads", "posts"],
-        ["/studio/albums", "Albums and collections", "albums"],
-        ["/studio/analytics", "Analytics", "analytics"],
-        ["/studio/settings", "Settings", "settings"],
-    ]
-    return createElement("nav", { className: "StudioNav", ariaLabel: "Studio sections" }, links.map(([href, label, key]) =>
+function createNavigation([label, tabs]: StudioPageData[8]) {
+    return createElement("nav", { className: "StudioNav", ariaLabel: label }, tabs.map(([href, text]) =>
         createElement("a", {
             href,
-            textContent: label,
-            ...(section === key ? { ariaCurrent: "page" } : {}),
+            textContent: text,
+            ...(location.pathname === href ? { ariaCurrent: "page" } : {}),
         })
     ))
 }
@@ -88,23 +81,25 @@ function createMetric(label: string, value: number) {
 }
 
 function renderOverview(data: StudioPageData) {
+    const text = data[9][1]
     return createElement("div", { className: "StudioPanel" }, [
-        createElement("p", { className: "StudioEyebrow", textContent: `@${data.profile.handle}` }),
-        createElement("h2", { textContent: `Welcome, ${data.profile.name || "creator"}` }),
+        createElement("h2", { textContent: text[0].replace("{name}", data[2][0] || text[1]) }),
         createElement("div", { className: "StudioMetrics" }, [
-            createMetric("Posts", data.metrics.posts),
-            createMetric("Views", data.metrics.views),
-            createMetric("Likes", data.metrics.likes),
+            createMetric(text[2], data[5][0]),
+            createMetric(text[3], data[5][1]),
+            createMetric(text[4], data[5][2]),
         ]),
         createElement("div", { className: "StudioQuickLinks" }, [
-            createElement("a", { href: "/create", textContent: "Create a story" }),
-            createElement("a", { href: "/studio/posts", textContent: "Manage posts" }),
-            createElement("a", { href: "/studio/albums", textContent: "Manage collections" }),
+            createElement("a", { href: "/create", textContent: text[5] }),
+            createElement("a", { href: "/studio/posts", textContent: text[6] }),
+            createElement("a", { href: "/studio/albums", textContent: text[7] }),
         ]),
     ])
 }
 
 function renderPosts(data: StudioPageData) {
+    const commonText = data[9][0]
+    const text = data[9][2]
     const uploadStatus = statusElement()
     const uploadInput = createElement("input", {
         type: "file",
@@ -114,18 +109,18 @@ function renderPosts(data: StudioPageData) {
     }) as HTMLInputElement
     const uploadForm = createElement("form", { className: "StudioUploadForm" }, [
         createElement("div", {}, [
-            createElement("h2", { textContent: "Upload a photo" }),
-            createElement("p", { textContent: "JPEG, PNG, WebP or AVIF. Uploads are checked before publishing." }),
+            createElement("h2", { textContent: text[0] }),
+            createElement("p", { textContent: text[1] }),
         ]),
         uploadInput,
-        createElement("button", { type: "submit", textContent: "Upload" }),
+        createElement("button", { type: "submit", textContent: text[2] }),
         uploadStatus,
     ])
     listen(uploadForm, "submit", (event) => {
         event.preventDefault()
         const file = uploadInput.files?.[0]
         if (!file) {
-            uploadStatus.textContent = "Choose an image to upload"
+            uploadStatus.textContent = text[3]
             return
         }
         const body = new FormData()
@@ -137,12 +132,12 @@ function renderPosts(data: StudioPageData) {
         try {
             CreateRequest(endpoint.href, {}, "json")._send(body, (reply: unknown) => {
                 if (!isStudioActionReply(reply)) {
-                    uploadStatus.textContent = "The server returned an invalid response"
+                    uploadStatus.textContent = commonText[0]
                     uploadInput.disabled = false
                     return
                 }
                 if (!reply.ok) {
-                    uploadStatus.textContent = reply.error || "Upload failed"
+                    uploadStatus.textContent = reply.error || text[4]
                     uploadInput.disabled = false
                     return
                 }
@@ -150,126 +145,130 @@ function renderPosts(data: StudioPageData) {
             })
         } catch (error) {
             console.error("Studio photo upload failed", error)
-            uploadStatus.textContent = "Could not reach the server"
+            uploadStatus.textContent = commonText[3]
             uploadInput.disabled = false
         }
     })
 
     return createElement("div", { className: "StudioPanel" }, [
         uploadForm,
-        createElement("h2", { textContent: "Your posts" }),
-        ...(data.posts.length
-            ? data.posts.map((post) => {
+        createElement("h2", { textContent: text[5] }),
+        ...(data[3].length
+            ? data[3].map((post) => {
                 const description = createElement("textarea", {
                     name: "description",
                     maxLength: 500,
-                    value: post.description,
-                    ariaLabel: "Post description",
+                    value: post[2],
+                    ariaLabel: text[6],
                 }) as HTMLTextAreaElement
                 const alt = createElement("input", {
                     name: "alt",
                     type: "text",
                     maxLength: 150,
-                    value: post.alt,
-                    ariaLabel: "Image description for accessibility",
+                    value: post[3],
+                    ariaLabel: text[7],
                 }) as HTMLInputElement
                 const form = createActionForm("update_post", [
-                    createElement("input", { type: "hidden", name: "postId", value: post.id }),
+                    createElement("input", { type: "hidden", name: "postId", value: post[0] }),
                     createElement("label", {}, [
-                        document.createTextNode("Caption"),
+                        document.createTextNode(text[6]),
                         description,
                     ]),
                     createElement("label", {}, [
-                        document.createTextNode("Image description"),
+                        document.createTextNode(text[7]),
                         alt,
                     ]),
-                ], "Save")
+                ], text[8], commonText)
                 return createElement("article", { className: "StudioPost" }, [
-                    createElement("a", { href: `/post/${encodeURIComponent(post.id)}` }, [
-                        createElement("img", { src: post.image, alt: post.alt }),
+                    createElement("a", { href: `/post/${encodeURIComponent(post[0])}` }, [
+                        createElement("img", { src: post[1], alt: post[3] }),
                     ]),
                     createElement("div", {}, [
                         createElement("div", { className: "StudioPostMeta" }, [
-                            createElement("span", { textContent: new Date(post.createdAt).toLocaleDateString() }),
-                            createElement("span", { textContent: `${post.views.toLocaleString()} views` }),
+                            createElement("span", { textContent: new Date(post[4]).toLocaleDateString() }),
+                            createElement("span", {
+                                textContent: text[9].replace("{count}", post[5].toLocaleString()),
+                            }),
                         ]),
                         form,
                     ]),
                 ])
             })
-            : [createElement("p", { className: "StudioEmpty", textContent: "No posts yet. Upload your first photo above." })]),
+            : [createElement("p", { className: "StudioEmpty", textContent: text[10] })]),
     ])
 }
 
 function renderAlbums(data: StudioPageData) {
+    const commonText = data[9][0]
+    const text = data[9][3]
     const nameInput = createElement("input", {
         type: "text",
         name: "name",
         maxLength: 80,
-        placeholder: "Collection name",
+        placeholder: text[0],
         required: true,
     })
-    const createForm = createActionForm("album_create", [nameInput], "Create collection")
-    const albums = data.albums.map((album) => {
+    const createForm = createActionForm("album_create", [nameInput], text[1], commonText)
+    const albums = data[4].map((album) => {
         const renameForm = createActionForm("album_rename", [
-            createElement("input", { type: "hidden", name: "albumId", value: album.id }),
+            createElement("input", { type: "hidden", name: "albumId", value: album[0] }),
             createElement("input", {
                 type: "text",
                 name: "name",
                 maxLength: 80,
-                value: album.name,
+                value: album[1],
                 required: true,
-                ariaLabel: "Collection name",
+                ariaLabel: text[0],
             }),
-        ], "Rename")
+        ], text[6], commonText)
         const addForm = createActionForm("album_add_photo", [
-            createElement("input", { type: "hidden", name: "albumId", value: album.id }),
+            createElement("input", { type: "hidden", name: "albumId", value: album[0] }),
             createElement("select", { name: "postId", required: true }, [
-                createElement("option", { value: "", textContent: "Choose one of your posts" }),
-                ...data.posts.map((post) => createElement("option", {
-                    value: post.id,
-                    textContent: post.description || `Photo ${post.id}`,
+                    createElement("option", { value: "", textContent: text[2] }),
+                ...data[3].map((post) => createElement("option", {
+                    value: post[0],
+                        textContent: post[2] || post[0],
                 })),
             ]),
-        ], "Add photo")
+        ], text[3], commonText)
         const deleteStatus = statusElement()
         const deleteButton = createElement("button", {
             type: "button",
             className: "StudioDangerButton",
-            textContent: "Delete collection",
+            textContent: text[4],
         }, [], {
             click: () => {
-                if (!window.confirm(`Delete "${album.name}"? Its collection entries will be removed; photos will remain.`)) return
+                if (!window.confirm(text[5].replace("{name}", album[1]))) return
                 const body = new FormData()
                 body.set("action", "album_delete")
-                body.set("albumId", album.id)
-                sendAction(body, deleteStatus)
+                body.set("albumId", album[0])
+                sendAction(body, deleteStatus, commonText)
             },
         })
         return createElement("article", { className: "StudioAlbum" }, [
-            createElement("img", { src: album.cover, alt: "" }),
+            createElement("img", { src: album[3], alt: "" }),
             createElement("div", { className: "StudioAlbumDetails" }, [
                 createElement("div", { className: "StudioPostMeta" }, [
-                    createElement("strong", { textContent: album.name }),
-                    createElement("span", { textContent: `${album.count} photos` }),
+                    createElement("strong", { textContent: album[1] }),
+                    createElement("span", { textContent: text[7].replace("{count}", String(album[2])) }),
                 ]),
                 renameForm,
                 addForm,
-                ...(album.photos.length
+                ...(album[4].length
                     ? [createElement("div", { className: "StudioAlbumPhotos" }, [
-                        createElement("strong", { textContent: "Included posts" }),
-                        ...album.photos.map((postId) => {
-                            const post = data.posts.find((item) => item.id === postId)
+                        createElement("strong", { textContent: text[8] }),
+                        ...album[4].map((postId) => {
+                            const post = data[3].find((item) => item[0] === postId)
                             const removeButton = createElement("button", {
                                 type: "button",
-                                textContent: `Remove ${post?.description || `photo ${postId}`}`,
+                                textContent: text[9].replace("{description}", post?.[2] || postId),
                             }, [], {
                                 click: () => {
                                     const body = new FormData()
                                     body.set("action", "album_remove_photo")
-                                    body.set("albumId", album.id)
+                                    body.set("albumId", album[0])
                                     body.set("postId", postId)
-                                    sendAction(body, deleteStatus)
+                                    sendAction(body, deleteStatus, commonText)
                                 },
                             })
                             return removeButton
@@ -282,56 +281,60 @@ function renderAlbums(data: StudioPageData) {
         ])
     })
     return createElement("div", { className: "StudioPanel" }, [
-        createElement("h2", { textContent: "Your collections" }),
-        createElement("p", { textContent: "Create collections and add your published photos." }),
+        createElement("h2", { textContent: text[10] }),
+        createElement("p", { textContent: text[11] }),
         createForm,
-        ...(albums.length ? albums : [createElement("p", { className: "StudioEmpty", textContent: "No collections yet." })]),
+        ...(albums.length ? albums : [createElement("p", { className: "StudioEmpty", textContent: text[12] })]),
     ])
 }
 
 function renderAnalytics(data: StudioPageData) {
+    const text = data[9][4]
     return createElement("div", { className: "StudioPanel" }, [
         createElement("div", { className: "StudioMetrics" }, [
-            createMetric("Published posts", data.metrics.posts),
-            createMetric("Total views", data.metrics.views),
-            createMetric("Total likes", data.metrics.likes),
+            createMetric(text[0], data[5][0]),
+            createMetric(text[1], data[5][1]),
+            createMetric(text[2], data[5][2]),
         ]),
-        createElement("h2", { textContent: "Views over the last 7 days" }),
-        ...(data.viewsByDay.length
-            ? [createElement("div", { className: "StudioViews" }, data.viewsByDay.map(([day, views]) =>
+        createElement("h2", { textContent: text[3] }),
+        ...(data[6].length
+            ? [createElement("div", { className: "StudioViews" }, data[6].map(([day, views]) =>
                 createElement("div", {}, [
                     createElement("time", { dateTime: day, textContent: new Date(`${day}T00:00:00`).toLocaleDateString() }),
                     createElement("strong", { textContent: views.toLocaleString() }),
                 ])
             ))]
-            : [createElement("p", { className: "StudioEmpty", textContent: "No views recorded in the last 7 days." })]),
+            : [createElement("p", { className: "StudioEmpty", textContent: text[4] })]),
     ])
 }
 
 function renderSettings(data: StudioPageData) {
+    const text = data[9][5]
+    const commonText = data[9][0]
+    const hidden = data[2][2]
     const hiddenInput = createElement("input", {
         type: "hidden",
         name: "hidden",
-        value: String(!data.profile.hidden),
+        value: String(!hidden),
     })
     const visibilityForm = createActionForm("visibility", [
         hiddenInput,
         createElement("div", {}, [
-            createElement("strong", { textContent: data.profile.hidden ? "Profile is hidden" : "Profile is public" }),
-            createElement("p", { textContent: data.profile.hidden
-                ? "Your profile is hidden from public profile pages."
-                : "Your profile and published work can be discovered by visitors." }),
+            createElement("strong", { textContent: hidden ? text[1] : text[2] }),
+            createElement("p", { textContent: hidden
+                ? text[3]
+                : text[4] }),
         ]),
-    ], data.profile.hidden ? "Make profile public" : "Hide profile")
+    ], hidden ? text[5] : text[6], commonText)
     return createElement("div", { className: "StudioPanel" }, [
-        createElement("h2", { textContent: "Profile visibility" }),
+        createElement("h2", { textContent: text[0] }),
         visibilityForm,
         createElement("section", { className: "StudioAccountLink" }, [
             createElement("div", {}, [
-                createElement("strong", { textContent: "Account management" }),
-                createElement("p", { textContent: "Manage the sign-in and contact details for your account." }),
+                createElement("strong", { textContent: text[7] }),
+                createElement("p", { textContent: text[8] }),
             ]),
-            createElement("a", { href: data.accountUrl, textContent: "Open account settings" }),
+            createElement("a", { href: data[7], textContent: text[9] }),
         ]),
     ])
 }
@@ -341,25 +344,28 @@ export function RenderStudio(
     data: StudioPageData,
     navigate: (event: Event, anchor: HTMLAnchorElement) => void
 ) {
-    const content = data.section === "posts"
+    const section = data[0]
+    const text = data[9][6]
+    const profileHandle = data[2][1]
+    const content = section === "posts"
         ? renderPosts(data)
-        : data.section === "albums"
+        : section === "albums"
             ? renderAlbums(data)
-            : data.section === "analytics"
+            : section === "analytics"
                 ? renderAnalytics(data)
-                : data.section === "settings"
+                : section === "settings"
                     ? renderSettings(data)
                     : renderOverview(data)
     const page = createElement("div", { className: "StudioPage" }, [
         createElement("header", { className: "StudioHeader" }, [
             createElement("div", {}, [
-                createElement("span", { className: "StudioEyebrow", textContent: "YOTHNESS PHOTO" }),
-                createElement("h1", { textContent: data.title }),
-                createElement("p", { textContent: `Creator workspace for @${data.profile.handle}` }),
+                createElement("span", { className: "StudioEyebrow", textContent: text[0] }),
+                createElement("h1", { textContent: data[1] }),
+                createElement("p", { textContent: text[1].replace("{handle}", profileHandle) }),
             ]),
-            createElement("a", { href: `/@${encodeURIComponent(data.profile.handle)}`, textContent: "View profile" }),
+            createElement("a", { href: `/@${encodeURIComponent(profileHandle)}`, textContent: text[2] }),
         ]),
-        createNavigation(data.section),
+        createNavigation(data[8]),
         content,
     ])
     page.querySelectorAll<HTMLAnchorElement>("a").forEach((anchor) =>

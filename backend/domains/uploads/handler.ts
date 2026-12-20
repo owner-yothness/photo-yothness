@@ -53,6 +53,7 @@ export async function handleImageUpload(c: Context) {
         return c.json({ ok: true, ...result }, 201)
     } catch (error) {
         if (error instanceof UploadError) {
+            console.error("Image upload failed", error)
             const key = error.message as keyof typeof Lang.en
             return c.json({ ok: false, error: I18N[key] || Lang.en[key] }, error.status)
         }

@@ -1,4 +1,106 @@
 .UI {
+    &CreateModeToggle {
+        position: fixed;
+        z-index: 4;
+        top: max(16px, env(safe-area-inset-top));
+        left: 50%;
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 999px;
+        background: rgba(24, 24, 28, 0.82);
+        backdrop-filter: blur(16px);
+        transform: translateX(-50%);
+
+        button {
+            min-height: 38px;
+            padding: 0 16px;
+            border: 0;
+            border-radius: 999px;
+            color: #dedee4;
+            background: transparent;
+            font: inherit;
+            cursor: pointer;
+
+            &[aria-pressed="true"] {
+                color: #222;
+                background: #fff;
+                font-weight: 700;
+            }
+
+            &:focus-visible {
+                outline: 2px solid #fff;
+                outline-offset: 2px;
+            }
+        }
+    }
+
+    &CreatePostPanel {
+        position: fixed;
+        z-index: 1;
+        top: 50%;
+        left: 50%;
+        display: flex;
+        width: min(420px, calc(100vw - 40px));
+        box-sizing: border-box;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 32px 24px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 20px;
+        color: #fff;
+        background: rgba(24, 24, 28, 0.84);
+        text-align: center;
+        backdrop-filter: blur(20px);
+        transform: translate(-50%, -50%);
+
+        &[hidden] {
+            display: none !important;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 22px;
+        }
+
+        p {
+            margin: 0 0 8px;
+            color: #c3c3ca;
+            font-size: 14px;
+        }
+    }
+
+    &CreatePostIcon {
+        color: #d6a5ff;
+        font-family: "Material Symbols Outlined";
+        font-size: 40px;
+    }
+
+    &CreatePostButton {
+        min-height: 42px;
+        padding: 0 20px;
+        border: 0;
+        border-radius: 999px;
+        color: #222;
+        background: #fff;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid #d6a5ff;
+            outline-offset: 3px;
+        }
+    }
+
+    &CreatePostStatus {
+        min-height: 18px;
+        color: #dedee4;
+        font-size: 12px;
+    }
+
     &Canvas {
         &TextControls {
             position: fixed;
@@ -284,6 +386,10 @@
             position: relative;
             height: min(78vh, 100%);
             aspect-ratio: 9 / 16;
+
+            &[hidden] {
+                display: none !important;
+            }
 
             & > .UICanvas,
             & > .UICanvasText,

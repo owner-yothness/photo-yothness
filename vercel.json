@@ -28,5 +28,11 @@
         "x-xss-protection": "0"
       }
     }
+  ],
+  "crons": [
+    {
+      "path": "/_/Cron/DeletePending",
+      "schedule": "0 3 * * *"
+    }
   ]
 }
