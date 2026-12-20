@@ -847,16 +847,16 @@ export async function PageHenadleData(
         const sort = parameters.sort
         const type = parameters.type
         extra = [0, [
-            ["Sort by", [
+            [I18N["u/sort_by"], [
                 [0, "Relevance"],
                 [1, "Newest"],
                 [2, "Most viewed"],
             ]],
             ["Search for", [
-                [0, "All"],
+                [0, I18N["u/all"]],
                 [1, "Profiles"],
                 [2, "Posts"],
-                [3, "Albums"],
+                [3, I18N["u/album"]],
             ]],
             "Apply",
             Array.from({ length: 12 }, (_, index) => {
@@ -1006,7 +1006,7 @@ export async function PageHenadleData(
             [0, I18N["about.h1"], "h1"],
             [0, I18N["about.span"], "wadl"],
             [2, "Company: Yotheness", "https://yothness.vercel.app"],
-          
+
         ]
     } else {
 
@@ -1263,7 +1263,7 @@ LIMIT 1;`
                     ]],
                 [
                     [I18N["u/home"], "/@" + userData.handle + ""],
-                    [I18N["profile.posts"], "/@" + userData.handle + "/posts"],
+                    [I18N["u/posts"], "/@" + userData.handle + "/posts"],
                     [I18N["u/album"], "/@" + userData.handle + "/albums"],
                     [I18N["u/collaborations"], "/@" + userData.handle + "/collabs"],
                 ]
@@ -1278,14 +1278,14 @@ LIMIT 1;`
                             d.push(element)
                         }
                         if (element[0] == 0) {
-                            element[1] = I18N[BD_I18N[element[1]]] || I18N["profile.posts"];
+                            element[1] = I18N[BD_I18N[element[1]]] || I18N["u/posts"];
                         }
                     }
                     data[2] = d
                 }
             } else {
                 data[1] = [
-                    I18N["profile.no_content"],
+                    I18N["u/no_content"],
                     "",
                     "block",
                     userData.owner_id === DL?.user_id ? [["/create", I18N["u/create"]]] : []
@@ -1293,7 +1293,7 @@ LIMIT 1;`
             }
         } else {
             data[1] = [
-                I18N["profile.not_found"],
+                I18N["u/user_not_found"],
                 "",
                 "person_off",
                 []
