@@ -1,1 +1,0 @@
-export type FF = Record<`${number}`, string>

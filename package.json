@@ -2,10 +2,10 @@
   "name": "@yothenss/intern/photo",
   "version": "0.0.1/2",
   "description": "Structure Private Of Yothenss",
-  "main": "backend/infra/boot.ts",
+  "main": "backend/main/typescript/main.server.ts",
   "private": true,
   "scripts": {
-    "start": "npx nodemon --watch backend --ignore static/ --ignore frontend/ ./backend/infra/server.ts",
+    "start": "npx nodemon --watch backend --ignore static/ --ignore frontend/ ./backend/main/typescript/main.server.ts",
     "typecheck": "tsc --noEmit",
     "i18n": "node cli/i18n"
   },

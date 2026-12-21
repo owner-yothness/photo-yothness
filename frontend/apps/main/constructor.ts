@@ -1,4 +1,4 @@
-import type { DataPageRenderApplication, PageRenderResult, SearchFilterData } from "../../../backend/types"
+import type { DataPageRenderApplication, PageRenderResult, SearchFilterData } from "../../../backend/types/main"
 import { createElement } from "../shared/scripts/utils/document/create";
 import { querySelector, querySelectorAll } from "../shared/scripts/utils/document/selector";
 import { listen, unlisten } from "../shared/scripts/utils/events/simple";

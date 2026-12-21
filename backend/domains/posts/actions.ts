@@ -1,7 +1,7 @@
 import type { Context } from "hono";
-import { getDatabase } from "../../databases/sql";
-import Lang from "../../internationalization/language.json";
-import { Auth$getDataLoginData } from "../auth/api";
+import { getDatabase } from "../../database/context.sql";
+import { Auth$getDataLoginData } from "../../main/authentication/api";
+import I18N_DATA from "../../main/internationalization/language";
 
 type PostAction = "status" | "like" | "dislike" | "repost" | "delete"
 
@@ -12,7 +12,7 @@ function isPostAction(value: FormDataEntryValue | null): value is PostAction {
 
 export async function handlePostAction(c: Context) {
     const hl = c.req.query("hl") || "en"
-    const I18N = { ...Lang.en, ...Lang[hl as keyof typeof Lang] }
+    const I18N = I18N_DATA[hl as keyof typeof I18N_DATA]
     let form: FormData
     try {
         form = await c.req.formData()

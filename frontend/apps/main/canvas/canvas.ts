@@ -6,7 +6,7 @@ import { STORY_HEIGHT, STORY_WIDTH } from "./config"
 import { StoryEditor } from "./editor"
 import { pickImageFile } from "./image"
 import { createToolbar, uploadImage } from "./toolbar"
-import type { CreateScreenData } from "../../../../backend/types"
+import type { CreateScreenData } from "../../../../backend/types/main"
 
 let root: HTMLDivElement = null!
 let editor: StoryEditor | null = null

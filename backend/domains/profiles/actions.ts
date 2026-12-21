@@ -1,13 +1,13 @@
 import type { Context } from "hono"
-import { getDatabase } from "../../databases/sql"
-import Lang from "../../internationalization/language.json"
-import { Auth$getDataLoginData } from "../auth/api"
+import { getDatabase } from "../../database/context.sql"
+import { Auth$getDataLoginData } from "../../main/authentication/api"
+import I18N_DATA from "../../main/internationalization/language"
 
 type FollowAction = "follow" | "unfollow"
 
 export async function handleProfileAction(c: Context) {
     const hl = c.req.query("hl") || "en"
-    const I18N = { ...Lang.en, ...Lang[hl as keyof typeof Lang] }
+    const I18N = I18N_DATA[hl as keyof typeof I18N_DATA]
     const userIndex = Number(c.req.query("authuser") || c.req.query("au") || "0")
 
     let form: FormData

@@ -2,7 +2,7 @@
   "version": 2,
   "builds": [
     {
-      "src": "backend/infra/boot.ts",
+      "src": "/backend/main/typescript/application.ts",
       "use": "@vercel/node"
     },
     {
@@ -11,6 +11,13 @@
     }
   ],
   "routes": [
+    {
+      "src": "/favicon.ico",
+      "dest": "/public/favicon/3/favicon.ico",
+      "headers": {
+        "Cache-Control": "public, max-age=800"
+      }
+    },
     {
       "src": "/s/(.*)",
       "dest": "/public/$1",
@@ -22,7 +29,7 @@
     },
     {
       "src": "/(.*)",
-      "dest": "/backend/infra/boot.ts",
+      "dest": "/backend/main/typescript/application.ts",
       "headers": {
         "server": "yws",
         "x-xss-protection": "0"

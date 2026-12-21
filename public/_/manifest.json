@@ -1,0 +1,27 @@
+{
+    "$schema": "https://json.schemastore.org/web-manifest.json",
+    "scope": "/",
+    "display": "fullscreen",
+    "name": "Yothness Photo",
+    "short_name": "YPhoto",
+    "start_url": "/?app=shell",
+    "background_color": "#fff",
+    "theme_color": "#0f2",
+    "dir": "ltr",
+    "color_scheme_dark": {
+        "background_color": "#0f0f0f",
+        "theme_color": "#1f5"
+    },
+    "shortcuts": [
+        {
+            "name": "Feed",
+            "url": "/"
+        },
+        {
+            "name": "You",
+            "url": "/feed/you"
+        }
+    ],
+    "related_applications": [],
+    "icons": []
+}

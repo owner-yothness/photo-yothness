@@ -1,16 +1,15 @@
 import { Context } from "hono"
 import { createHash, randomBytes } from "node:crypto";
-import { AUTH_HOST, IMAGE_FAVICON_MAIN, STATIC_PATH, USER_DATA_UAA } from "../../constants";
-import Lang from "../../internationalization/language.json"
-import version from "../../../out.json";
+import { AUTH_HOST, IMAGE_FAVICON_MAIN, STATIC_PATH, USER_DATA_UAA } from "../constants";
+import version from "../../out.json";
 import escapeHTML from "escape-html";
-import { decodeSearchParameters, PageHenadleData } from "../../domains/pages/data";
-import { Auth$getDataLoginData } from "../../domains/auth/api";
+import { Auth$getDataLoginData } from "../main/authentication/api";
 import { URLSearchParams } from "node:url";
 
 import { getCookie, setCookie } from "hono/cookie";
+import I18N_DATA, { I18N_DATA_KEYS } from "../main/internationalization/language";
+import { decodeSearchParameters, PageHenadleData } from "../main/batch/application";
 
-const LANG_LIST = Object.keys(Lang);
 
 const MAIN_JS = STATIC_PATH + "js/base/main.js";
 const MAIN_CSS = STATIC_PATH + "ss/base.css";
@@ -26,20 +25,20 @@ export async function PageHenadle(c: Context) {
 
 
     let HL = PREF.get("hl") || c.req.query('hl') || c.req.header('Accept-Language')?.slice(0, 5) || 'en'
-    let I18N: typeof Lang['en'] = null!
+    let I18N: typeof I18N_DATA['en'] = null!
 
 
 
     if (HL) {
-        I18N = Lang[HL as keyof typeof Lang]
+        I18N = I18N_DATA[HL as keyof typeof I18N_DATA]
         if (!I18N) {
             HL = HL.slice(0, 2)
-            I18N = Lang[HL as keyof typeof Lang]
+            I18N = I18N_DATA[HL as keyof typeof I18N_DATA]
         }
     }
     if (!I18N) {
         HL = 'en'
-        I18N = Lang.en
+        I18N = I18N_DATA.en
     }
 
 
@@ -72,11 +71,12 @@ export async function PageHenadle(c: Context) {
         ([sort, type]) => sort === searchParameters.sort && type === searchParameters.type
     )?.[2] || ""
     const searchValue = escapeHTML(url.searchParams.get("q") || "")
-    const languageOptions = LANG_LIST.map((language) => {
+    const languageOptions = I18N_DATA_KEYS?.map?.((language) => {
         const selected = language === HL ? ' aria-current="true"' : ""
-        const name = Lang[language as keyof typeof Lang].NAME
+        const name = I18N_DATA[language as keyof typeof I18N_DATA].NAME
         return `<button type="button" role="menuitem" data-language="${escapeHTML(language)}"${selected}>${escapeHTML(name)}</button>`
     }).join("")
+
     let body = `<header class="UiHeader">
         <a jsnav href="/" class="lmg"><span>Yothness</span> Photo</a>
         <div class="UiSearchBox"><form action="/search" jsaction="submit:fa" jsref="fe"><input type="hidden" name="pp" value="${selectedPp}"><input autocomplete="off" autocorrect="off" placeholder="${I18N["u/search"]}" name="q" value="${searchValue}"><button aria-label="${I18N["u/search"]}"><i>search</i></button></form><button type="button" class="UiSearchFilterButton" aria-label="Search filters" aria-expanded="false" hidden><i>tune</i></button></div>

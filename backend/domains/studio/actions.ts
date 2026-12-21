@@ -1,6 +1,6 @@
 import type { Context } from "hono"
-import { getDatabase } from "../../databases/sql"
-import { Auth$getDataLoginData } from "../auth/api"
+import { getDatabase } from "../../database/context.sql"
+import { Auth$getDataLoginData } from "../../main/authentication/api"
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 

@@ -1,4 +1,4 @@
-import ConfigRootProtobuf from "./config";
+import ConfigRootProtobuf from "./proto.config";
 
 
 export const ContinuationDynamic = ConfigRootProtobuf.lookupType("continuationToken");

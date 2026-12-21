@@ -1,4 +1,4 @@
-import type { ModelInfo } from "../../../backend/types";
+import type { ModelInfo } from "../../../backend/types/main";
 import { createElement } from "../shared/scripts/utils/document/create";
 import { querySelectorAll } from "../shared/scripts/utils/document/selector";
 import { app, CreateRequest, URL_MAST } from "./conf";

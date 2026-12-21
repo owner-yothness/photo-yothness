@@ -1,4 +1,4 @@
-import type { CreateScreenPost } from "../../../../backend/types"
+import type { CreateScreenPost } from "../../../../backend/types/main"
 import { getStorySize, STORY_HEIGHT, STORY_WIDTH } from "./config"
 import { exportCanvas } from "./export"
 import { StoryRenderer } from "./renderer"

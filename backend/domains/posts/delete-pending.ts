@@ -1,5 +1,5 @@
 import type { Context } from "hono"
-import { getDatabase } from "../../databases/sql"
+import { getDatabase } from "../../database/context.sql"
 import { removeImage } from "../uploads/storage"
 
 const BATCH_SIZE = 100

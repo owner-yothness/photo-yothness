@@ -1,5 +1,1 @@
-export type ModelData = [
-    /** @name Title */
-    string,
-    
-]
+export type * from "../../backend/types/main";

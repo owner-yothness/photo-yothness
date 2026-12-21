@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto"
-import { getDatabase } from "../../databases/sql"
+import { getDatabase } from "../../database/context.sql"
 import { UploadError } from "./errors"
 import { inspectImage } from "./image"
 import { assertFamilySafe } from "./safety"

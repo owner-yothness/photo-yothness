@@ -3,7 +3,7 @@ globalThis.console?.debug?.("[INNER:SERVER:BOOTING]")
 
 
 import { serve } from '@hono/node-server'
-import Application from './boot';
+import Application from './application';
 
 
 

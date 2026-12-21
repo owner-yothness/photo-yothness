@@ -43,9 +43,7 @@ writeFileSync("../out.json", JSON.stringify({
 module.exports = (e) => ({
   target: ['web', 'es5'],
   entry: {
-    widgets: './apps/widgets/index.ts',
-    base: './apps/main/index.ts',
-    "auth": './apps/auth/index.ts'
+    base: './apps/main/index.ts'
   },
   output: {
     chunkLoadingGlobal: "base_" + v.toString(32),

@@ -1,11 +1,11 @@
 import FramewerkServer from "hono";
-import Lang from "../../internationalization/language.json"
-import { CreateScreenI18n, CreateScreenPost, DataPageRenderApplication, PageExtraData, PageRenderResult, StudioAlbumItem, StudioI18n, StudioPageData, StudioPostItem } from "../../types";
-import { getDatabase } from "../../databases/sql";
+import { CreateScreenI18n, CreateScreenPost, DataPageRenderApplication, PageExtraData, PageRenderResult, StudioAlbumItem, StudioI18n, StudioPageData, StudioPostItem } from "../../types/main";
+import { getDatabase } from "../../database/context.sql";
 import { AUTH_HOST } from "../../constants";
-import { Auth$getDataLoginData } from "../auth/api";
 import { createHash, randomBytes } from "crypto";
-import { ContinuationDynamic, SearchParameters } from "../../infra/protobuf/_types";
+import { ContinuationDynamic, SearchParameters } from "../../proto/proto.lockups";
+import I18N_DATA from "../internationalization/language";
+import { Auth$getDataLoginData } from "../authentication/api";
 
 interface SearchContinuation {
     entries: string[]
@@ -81,7 +81,7 @@ export function decodeSearchParameters(token: string | null): SearchParametersVa
     }
 }
 
-const BD_I18N: Record<string, keyof typeof Lang.en> = {
+const BD_I18N: Record<string, keyof typeof I18N_DATA.en> = {
     "YA": "u/album",
     "VR": "u/history"
 }
@@ -112,7 +112,7 @@ export async function PageHenadleData(
 ): Promise<PageRenderResult> {
     const DL = await L;
     const data: DataPageRenderApplication = [null, null, null, null, null, null, null, [""]]
-    const I18N = { ...Lang.en, ...Lang[hl as keyof typeof Lang] };
+    const I18N = I18N_DATA[hl as keyof typeof I18N_DATA]
     const U = new URL(ctx.req.url)
     const isStudioRoute = path === "/studio" || path.startsWith("/studio/")
     let extra: PageExtraData | undefined

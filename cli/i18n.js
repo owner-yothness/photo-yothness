@@ -32,7 +32,7 @@ function sortKeys(obj, priority = []) {
     );
 }
 
-const langs = sortKeys(require("../backend/internationalization/language.json"));
+const langs = sortKeys(require("../backend/main/internationalization/language.json"));
 const keys = Object.keys(langs);
 const rl = readline.createInterface({
     input: process.stdin,
@@ -72,12 +72,12 @@ rl.question("What do you want to do?\n >Add key lang = 0\n >Add key lang obj val
                     }
                     langs[_key][key] = element
                 }
-                await writeFile(resolve("backend/internationalization/language.json"), JSON.stringify(langs), "utf8")
+                await writeFile(resolve("backend/main/internationalization/language.json"), JSON.stringify(langs), "utf8")
                 rl.close()
             })
         })
     } else if (answer == "2") {
-        await writeFile(resolve("backend/internationalization/language.json"), JSON.stringify(langs), "utf8")
+        await writeFile(resolve("backend/main/internationalization/language.json"), JSON.stringify(langs), "utf8")
         rl.close();
     } else {
         rl.close();

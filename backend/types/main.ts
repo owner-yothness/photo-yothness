@@ -1,27 +1,4 @@
-export type DataPageRender = {
-    0: string,
 
-    // header profile
-    1?: [
-        // name
-        string,
-        // details
-        string,
-
-        Array<[string, any[], string, any[], boolean] | [string, any[]]>,
-        `${string}`,
-        null,
-
-        string | null,
-        string,
-
-    ]
-
-    // colmun-simple
-    2?: Array<[0, string, "EH1" | "EHS"] | []>
-    // grid
-    4?: Array<[0, string, string, string, number]>
-}
 
 
 export type DataPageRenderApplicationRow =

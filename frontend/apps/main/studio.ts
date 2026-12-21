@@ -1,4 +1,4 @@
-import type { StudioI18n, StudioPageData } from "../../../backend/types"
+import type { StudioI18n, StudioPageData } from "../../../backend/types/main"
 import { createElement } from "../shared/scripts/utils/document/create"
 import { listen } from "../shared/scripts/utils/events/simple"
 import { app, CreateRequest } from "./conf"

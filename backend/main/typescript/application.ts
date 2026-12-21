@@ -1,17 +1,17 @@
 import FramewerkServer from "hono";
 
-import { isDev } from "../constants";
-import { PageHenadle } from "../pages/_handles/main";
-import { getDatabase } from "../databases/sql";
-import { PageHenadleData } from "../domains/pages/data";
-import { handlePostAction } from "../domains/posts/actions";
-import { handleDeletePending } from "../domains/posts/delete-pending";
-import { handleImageUpload } from "../domains/uploads/handler";
-import { handleProfileAction } from "../domains/profiles/actions";
-import { handleStudioAction } from "../domains/studio/actions";
+import { isDev } from "../../constants";
+import { PageHenadle } from "../../controller/main.handle";
+import { getDatabase } from "../../database/context.sql";
+import { handlePostAction } from "../../domains/posts/actions";
+import { handleDeletePending } from "../../domains/posts/delete-pending";
+import { handleImageUpload } from "../../domains/uploads/handler";
+import { handleProfileAction } from "../../domains/profiles/actions";
+import { handleStudioAction } from "../../domains/studio/actions";
 import { createHash, randomBytes } from "crypto";
-import { Auth$getDataLoginData, Auth$setDataLoginDataByCookie } from "../domains/auth/api";
-import { ContentfulStatusCode } from "hono/utils/http-status";
+import { Auth$getDataLoginData, Auth$setDataLoginDataByCookie } from "../authentication/api";;
+import { PageHenadleData } from "../batch/application";
+import { HandleError } from "../../controller/err.handle";
 
 const ONE_DAY = 7 * 24 * 60 * 60 * 1000;
 
@@ -37,10 +37,10 @@ export class ServerApplication extends FramewerkServer.Hono {
 
 
 
-        this.notFound(ServerApplication["/error"])
+        this.notFound(HandleError)
         this.onError((err, c) => {
             console.error(err)
-            return ServerApplication["/error"](c, 500)
+            return HandleError(c, 500)
         })
     }
     private static "/sitemap.xml"(c: FramewerkServer.Context) {
@@ -66,18 +66,7 @@ export class ServerApplication extends FramewerkServer.Hono {
             "Cache-Control": "max-age=3600"
         })
     }
-    private static "/error"(c: FramewerkServer.Context, status: ContentfulStatusCode = 404) {
-        const STYLE = `<style>` + (
-            `*{margin:0;padding:0}` +
-            `ins{color:#888;text-decoration:none}` +
-            `code{font-weight:500;opacity:.9}` +
-            `body{max-width:240px;margin:81px auto}html,code{font:15px/22px arial,sans-serif}`
-        ) + `</style>`
-        const HTML_ERR = `<!DOCTYPE html><html lang=en><meta content="dark light" name=color-scheme>${STYLE}<meta charset=utf-8><meta name=viewport content="initial-scale=1, minimum-scale=1, width=device-width"><title>Error ${status}</title><a href=/></a><p><b>${status}.</b><ins>That’s an error.</ins><p>The requested URL <code>${c.req.path}</code> error ${status}`
-        return c.html(HTML_ERR, status, {
-            "referrer-policy": "no-referrer"
-        })
-    }
+   
     private static async "/handle_login"(c: FramewerkServer.Context) {
         const { next, code, passive } = c.req.query();
         const [D] = await getDatabase()`DELETE FROM acc.login_code WHERE code = ${code} RETURNING cookies;`
@@ -93,6 +82,10 @@ export class ServerApplication extends FramewerkServer.Hono {
         }
     }
     private static async "/_/Run/Application"(c: FramewerkServer.Context) {
+
+
+
+        
         try {
             const { path, hl, cl, authuser = "0", tk } = c.req.query()
 
