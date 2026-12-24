@@ -11,6 +11,7 @@ import I18N_DATA, { I18N_DATA_KEYS } from "../main/internationalization/main";
 import { decodeSearchParameters, PageHenadleData } from "../main/batch/application";
 import { getDatabase } from "../database/context.sql";
 import { Auth$$getProfileData } from "../main/authentication/auth";
+import { DataPageRenderApplication } from "../types/main";
 
 
 const MAIN_JS = STATIC_PATH + "js/base/main.js";
@@ -122,7 +123,36 @@ export async function PageHenadle(c: Context) {
         ""
     ]
 
-    return c.html(`<!doctype html><html itemscope itemtype="http://schema.org/WebPage" lang="${I18N.ID}"><head><meta charset="UTF-8">${JSON_LD}<img style="display:none" src="https://beta-storage.vercel.app/gen_204"/><link rel="search" type="application/opensearchdescription+xml" href="/opensearch?hl=${HL}" title="Yothness"><link href="${IMAGE_FAVICON_MAIN}" rel="icon"><meta name="theme-color" content="#fff"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#211"><meta content="width=device-width,minimum-scale=1.0" name="viewport"><meta content="dark light" name="color-scheme"><meta content="origin" name="referrer"><title>${escapeHTML(title)}</title><script nonce="${nonce}">window._startAt=Date.now()</script><link href="${MAIN_CSS}" rel="stylesheet" nonce="${nonce}"><style>[hidden]{display:none}</style></head><body dir="${I18N.DIR}"><script nonce="${nonce}">window.yva=${JSON.stringify(YOTH_VALUE_AUTH)}</script>${body}<script src="${MAIN_JS}" defer nonce="${nonce}"></script>${!userData ? `<iframe src="${AUTH_HOST}&hl=${HL}&passive=true&continue=${encodeURIComponent(url.origin + "/handle_login?passive=mode")}" style="display:none">` : ""}</body></html>`, 200, {
+    const Info: DataPageRenderApplication[7] = data[7]
+
+
+
+    const HTML = `<!doctype html><html lang="${I18N.ID}"><head>` +
+    /*  */`<meta charset="UTF-8">` +
+    /*  */`<meta property="og:image" content="${Info[2] || `/s/img/applications/app_banner-12.png`}">` +
+    /*  */`<meta property="og:title" content="${escapeHTML(Info[0]) || "Yothness Photo"}">` +
+    /*  */`<link rel="preload" href="https://beta-storage.vercel.app/gen_204" as="fetch">` +
+    /*  */`<link rel="preconnect" href="https://beta-storage.vercel.app">` +
+    /*  */`<link rel="dns-prefetch" href="https://beta-storage.vercel.app">` +
+    /*  */`<link as="script" rel="preload" href="${MAIN_JS}" nonce="${nonce}">` +
+    /*  */`<meta property="description" content="${escapeHTML(Info[1] || "")}">` +
+    /*  */`<meta property="keywords" content="${escapeHTML(Info[3] || "")}">` +
+    /*  */JSON_LD +
+    /*  */`<script nonce="${nonce}">window.yva=${JSON.stringify(YOTH_VALUE_AUTH)}</script>` +
+    /*  */`<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&amp;family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">` +
+    /*  */`<script nonce="${nonce}">if(document.fonts&&document.fonts.load){document.fonts.load("400 10pt Roboto");document.fonts.load("500 10pt Roboto");document.fonts.load("700 10pt Roboto");document.fonts.load("400 24px 'Material Symbols Rounded'")}</script>` +
+    /*  */`<title>${escapeHTML(title)}</title><meta content="width=device-width,minimum-scale=1.0" name="viewport">` +
+    /*  */`<link href="${MAIN_CSS}" rel="stylesheet" nonce="${nonce}"><style nonce="${nonce}">[hidden]{display:none}</style>` +
+        `</head><body dir="${I18N.DIR}">` +
+    /*  */body +
+    /*  */(!(userData && A) ? `<iframe src="${AUTH_HOST}&amp;hl=${HL}&amp;passive=true&amp;continue=${encodeURIComponent(url.origin + "/handle_login?passive=mode")}" style="display:none"></iframe>` : "") +
+    /*  */`<script src="${MAIN_JS}" defer nonce="${nonce}"></script>` +
+        `</body></html>`
+
+
+
+    return c.html(HTML, 200, {
+        "Content-Digest": `sha-256=:${createHash('sha256').update(HTML, 'utf8').digest('base64')}:`,
         "X-Content-Type-Options": "nosniff",
         'X-UA-Compatible': 'IE=edge',
         "Cache-Control": "private,max-age=0",

@@ -132,7 +132,9 @@ export type DataPageRenderApplication = [
     CreateScreen: CreateScreenData | null,
     PageData: [
         Title: string,
-        Description?: string
+        Description?: string,
+        image?: string,
+        keywords?: string
     ],
     AlbumScreen?: [
         Name: string,
