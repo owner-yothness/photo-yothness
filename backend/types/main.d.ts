@@ -137,6 +137,7 @@ export type DataPageRenderApplication = [
         keywords?: string,
         connic?: string,
         twitterCard?: "summary_large_image" | "summary" | "app" | "player",
+        ogType?: "website" | "article" | "profile" | "book" | "music.song" | "music.album" | "video.movie" | "video.episode" | "video.tv_show" | "video.other",
     ],
     AlbumScreen?: [
         Name: string,

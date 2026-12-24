@@ -126,6 +126,7 @@ export async function PageHenadle(c: Context) {
     const Info: DataPageRenderApplication[7] = data[7]
 
     Info[5] = Info[5] || "summary_large_image"
+    Info[6] = Info[6] || "website"
 
 
     const connic = new URL(Info[4] || url.pathname, url.origin);
@@ -136,6 +137,8 @@ export async function PageHenadle(c: Context) {
     const HTML = `<!doctype html><html lang="${I18N.ID}"><head>` +
     /*  */`<meta charset="UTF-8">` +
     /*  */`<meta name="application-name" content="Yothness Photo">` +
+    /*  */`<meta property="og:site_name" content="Yothness Photo">` +
+    /*  */`<meta name="author" content="Yothness">` +
     /*  */`<meta property="og:image" content="${image}">` +
     /*  */`<meta property="twitter:image" content="${image}">` +
     /*  */`<meta property="twitter:card" content="${Info[5]}">` +
@@ -143,6 +146,7 @@ export async function PageHenadle(c: Context) {
     /*  */`<meta property="twitter:description" content="${desc}">` +
     /*  */`<meta property="og:title" content="${title_}">` +
     /*  */`<meta property="og:url" content="${connic}">` +
+    /*  */`<meta property="og:type" content="${Info[6]}"><meta name="robots" content="max-image-preview:standard">` +
     /*  */`<link rel="canonical" href="${connic}" />` +
     /*  */`<link rel="preload" href="https://beta-storage.vercel.app/gen_204" as="fetch">` +
     /*  */`<link rel="preconnect" href="https://beta-storage.vercel.app">` +
