@@ -1,0 +1,30 @@
+html {
+    
+}
+.effect-021 {
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+
+
+
+    .effect-el1,
+    .effect-el {
+        --0x001: var(--color, #fff);
+        position: absolute;
+        width: 0;
+        height: 0;
+        transform: translate(-50%, -50%);
+        filter: blur(24px);
+        transition: opacity 60ms;
+        opacity: 0;
+        pointer-events: none;
+        background: radial-gradient(circle, var(--0x001) 0, color-mix(in srgb, var(--0x001) 60%, transparent) 35%, color-mix(in srgb, var(--0x001) 15%, transparent) 70%, transparent 100%);
+        border-radius: 50%;
+    }
+    
+    .effect-el {
+        --0x001: var(--color, #34b874);
+        background: radial-gradient(circle, var(--0x001) 0, color-mix(in srgb, var(--0x001) 60%, transparent) 35%, color-mix(in srgb, var(--0x001) 15%, transparent) 70%, transparent 100%);
+    }
+}

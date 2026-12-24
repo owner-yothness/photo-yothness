@@ -16,14 +16,19 @@ type UploadInfo = {
     _objectURL?: string;
 };
 
-const info: UploadInfo = {};
 
 export function setUploadHoverContent(
     el: HTMLElement,
     useDrop = false,
-    overlayPreviaImageOnDraging?: HTMLImageElement,
-    chenge?: UploadChange
+    overlayPreviaImageOnDraging: null | HTMLImageElement,
+    chenge: null | UploadChange,
+    dropLabel: string
 ) {
+    el.role = "button"
+    el.tabIndex = 0
+    el.ariaLabel = dropLabel || ""
+    el.setAttribute("aria-dropeffect", "copy")
+    const info: UploadInfo = {};
     if (!info._input) {
         info._input = createElement("input", {
             accept: "image/*",
@@ -52,7 +57,7 @@ export function setUploadHoverContent(
         if (!file || !file.type.startsWith("image/")) return;
 
         updatePreview(file);
-        chenge?.(file, overlayPreviaImageOnDraging);
+        chenge?.(file, overlayPreviaImageOnDraging!);
     };
 
     const removeDragging = () => {

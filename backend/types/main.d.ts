@@ -65,13 +65,17 @@ export type CreateScreenI18n = [
     ChangePIC: string,
     Back: string,
     Publish: string,
+    PostButton: string,
+    PostDesc: string,
+    dropLabel: string,
 ]
 
 export type CreateScreenData = [posts: CreateScreenPost[], DataOfPage: [
     any,
     [
         ProfilePicCurrentUrl: string,
-        UrlPushApi: string
+        UrlPushApi: string,
+        UrlPushApiPost: string
     ]
 ], i18n: CreateScreenI18n]
 
@@ -144,7 +148,7 @@ export type ModelInfo = [
     Content: Array<
         [typeText: 0, Text: string, className: string] |
         [typeImage: 1, Src: string, Alt: string, className: string] |
-        [typeForm: 3, Content: Array<[typeInput: 0, Name: string, Value: string] | [typeText: 2, Text: string, nameOf: string] | [typeButton: 1, Text: string, Style: "H" | "B", Icon?: string | null, RightIcon?: string | null, ServerData?: [DoReq: 1, Data: string] | [DoOpen: 0, Src: string]]>, data: [Action: string, dataReq: any]]
+        [typeForm: 3, Content: Array<[typeInput: 0, Name: string, Value: string, Placehouder?: string] | [typeText: 2, Text: string, nameOf: string] | [typeButton: 1, Text: string, Style: "H" | "B", Icon?: string | null, RightIcon?: string | null, ServerData?: [DoReq: 1, Data: string] | [DoOpen: 0, Src: string]]>, data: [Action: string, dataReq: any]]
     >,
     Complements: [
         BottonCloseLabel: string,

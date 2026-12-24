@@ -43,8 +43,7 @@ export function decodeLoginData(lsid: string): UserDataLogin | null {
         for (const u of obj.users ?? []) {
             users.push({
                 user_id: u.user_id,
-                cookie: u.cookie,
-                data: u.data ?? undefined,
+                cookie: u.cookie
             });
         }
 
@@ -54,17 +53,7 @@ export function decodeLoginData(lsid: string): UserDataLogin | null {
     }
 }
 
-async function loadUserData(user_id: number): Promise<LoginUser["data"] | undefined> {
-    return (await getDatabase<{ email: string; name: string }>()`select email, profile, name from acc.users where id = ${user_id}`)[0] as { email: string; name: string }
-}
 
-async function fillUserData(user: LoginUser): Promise<[LoginUser, boolean]>
-async function fillUserData(user: LoginUser, is: true): Promise<LoginUser>
-async function fillUserData(user: LoginUser, is?: boolean): Promise<[LoginUser, boolean] | LoginUser> {
-    let isUp = false
-    user.data = user.data || ((isUp = true), await loadUserData(user.user_id))
-    return !is ? [user, isUp] : user;
-}
 
 export async function Auth$getDataLoginData(c: Context, index?: undefined, isRotateMode?: boolean): Promise<null | UserDataLogin>
 export async function Auth$getDataLoginData(c: Context, index: number): Promise<null | UserDataLogin["users"][0]>
@@ -83,18 +72,8 @@ export async function Auth$getDataLoginData(c: Context, index?: number): Promise
     if (index !== undefined) {
         const user = data.users[index];
         if (!user) return null;
-        const a = await fillUserData(user);
-        if (a[1]) {
-            await Auth$setDataLoginData(c, data)
-        }
-        return a[0]
+        return data.users[0]
     }
-
-    const filled: LoginUser[] = data.users;
-    for (const user of data.users) {
-        await fillUserData(user, true)
-    }
-    data.users = filled;
     await Auth$setDataLoginData(c, data)
     return data;
 }
@@ -141,7 +120,7 @@ export async function Auth$setDataLoginData(c: Context, data?: UserDataLogin, is
 
 
 
-    const LSID =data&& encodeLoginData(data);
+    const LSID = data && encodeLoginData(data);
 
     if (data && (isRotateMode ? Math.random() < .1 : true)) {
 
@@ -179,5 +158,5 @@ export async function Auth$setDataLoginDataByCookie(c: Context, LSID: string) {
     }
     setCookie(c, "LSID", LSID, options);
     await setSignedCookie(c, "SID", hashLSID(LSID), process.env.PASS!, OTA);
-    return 
+    return
 }

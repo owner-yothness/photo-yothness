@@ -5,11 +5,6 @@ export interface UserDataLogin {
     users: Array<{
         user_id: number;
         cookie: string;
-        data?: {
-            name: string;
-            profile?: string
-            email?: string
-        }
     }>
 }
 
@@ -65,10 +60,6 @@ export default protobuf.Root.fromJSON({
                 cookie: {
                     type: "string",
                     id: 2
-                },
-                data: {
-                    type: "UsersLoggedDataAccountData",
-                    id: 3
                 }
             }
         },

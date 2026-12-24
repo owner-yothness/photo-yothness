@@ -9,6 +9,8 @@ import { URLSearchParams } from "node:url";
 import { getCookie, setCookie } from "hono/cookie";
 import I18N_DATA, { I18N_DATA_KEYS } from "../main/internationalization/main";
 import { decodeSearchParameters, PageHenadleData } from "../main/batch/application";
+import { getDatabase } from "../database/context.sql";
+import { Auth$$getProfileData } from "../main/authentication/auth";
 
 
 const MAIN_JS = STATIC_PATH + "js/base/main.js";
@@ -17,16 +19,18 @@ const MAIN_CSS = STATIC_PATH + "ss/base.css";
 
 
 export async function PageHenadle(c: Context) {
+    //#region get values for page
     const PREF = new URLSearchParams(getCookie(c, "PREF") || "");
     const url = new URL(c.req.url);
     const nonce = randomBytes(12).toString("base64url")
-    const au = PREF.get("au") || c.req.query("au") || "0";
+    const au = c.req.query("au") || PREF.get("au") || "0";
     const PATH = c.req.path
+    //#endregion
 
 
-    let HL = PREF.get("hl") || c.req.query('hl') || c.req.header('Accept-Language')?.slice(0, 5) || 'en'
+    //#region Language get
+    let HL = c.req.query('hl') || PREF.get("hl") || c.req.header('Accept-Language')?.slice(0, 5) || 'en'
     let I18N: typeof I18N_DATA['en'] = null!
-
 
 
     if (HL) {
@@ -40,6 +44,7 @@ export async function PageHenadle(c: Context) {
         HL = 'en'
         I18N = I18N_DATA.en
     }
+    //#endregion
 
 
     let JSON_LD = "";
@@ -50,8 +55,12 @@ export async function PageHenadle(c: Context) {
     const L = Auth$getDataLoginData(c, +au);
 
 
+    const A = Auth$$getProfileData(c)
 
-    const page = await PageHenadleData(c, c.req.path, HL, clientName, +au, L, url.searchParams, true);
+    const [page, [X]] = await Promise.all([
+        PageHenadleData(c, c.req.path, HL, clientName, +au, L, url.searchParams, true),
+        A ? getDatabase()`select name, storage_id from photography.profile where owner_id = ${parseInt(A[1], 32)} and id = ${A[2]} and owner_id = ${(await L)?.user_id || ""}` as unknown as Promise<Array<{ name: string; storage_id: string } | null>> : []
+    ])
 
     if (page[0] === -11) return c.redirect(page[1])
     const [data, extra] = page
@@ -63,6 +72,8 @@ export async function PageHenadle(c: Context) {
     const userData = await L
 
     let title = (data[7][0] ? data[7][0] + " - " : "") + "Yothness"
+
+
     const searchFilters = extra?.[0] === 0 ? extra[1] : undefined
     const searchParameters = searchFilters
         ? decodeSearchParameters(url.searchParams.get("pp"))
@@ -71,20 +82,29 @@ export async function PageHenadle(c: Context) {
         ([sort, type]) => sort === searchParameters.sort && type === searchParameters.type
     )?.[2] || ""
     const searchValue = escapeHTML(url.searchParams.get("q") || "")
-  
-    const languageOptions = I18N_DATA_KEYS?.map?.((language) => {
+
+
+
+
+
+
+    //#region Language Render
+    let languageOptions = ""
+    for (const language of I18N_DATA_KEYS ?? []) {
         const selected = language === HL ? ' aria-current="true"' : ""
         const name = I18N_DATA[language as keyof typeof I18N_DATA].NAME
-        return `<button type="button" role="menuitem" data-language="${escapeHTML(language)}"${selected}>${escapeHTML(name)}</button>`
-    }).join("")
+        languageOptions += `<button type="button" role="menuitem" data-language="${language}"${selected}>${name}</button>`
+    }
+    //#endregion
 
-    let body = `<header class="UiHeader">
-        <a jsnav href="/" class="lmg"><span>Yothness</span> Photo</a>
-        <div class="UiSearchBox"><form action="/search" jsaction="submit:fa" jsref="fe"><input type="hidden" name="pp" value="${selectedPp}"><input autocomplete="off" autocorrect="off" placeholder="${I18N["u/search"]}" name="q" value="${searchValue}"><button aria-label="${I18N["u/search"]}"><i>search</i></button></form><button type="button" class="UiSearchFilterButton" aria-label="Search filters" aria-expanded="false" hidden><i>tune</i></button></div>
-        <div class="UiLanguagePicker">
-            <button type="button" class="UiLanguageButton" aria-label="Change language" aria-expanded="false" aria-haspopup="menu"><i>language</i></button>
-        </div>
-        ${userData ? `<button class="use" jsmenu="${USER_DATA_UAA}"><img src="https://beta-storage.vercel.app/${userData.data?.profile}=s64-c-k-c0x00ffffff-no-rj"></button>` : `<button class="use" jsmenu="${USER_DATA_UAA}"><i>settings</i></button>`}
+
+
+    let body = `<header class="UiHeader">` +
+        `<a jsnav href="/" class="lmg"><span>Yothness</span> Photo</a><button jsaction="click:skp" class="sknav">${I18N["skip.navigation"]}</button>` +
+        `<div class="UiSearchBox"><form action="/search" jsaction="submit:fa" jsref="fe"><input type="hidden" name="pp" value="${selectedPp}"><input autocomplete="off" autocorrect="off" placeholder="${I18N["u/search"]}" name="q" value="${searchValue}"><button aria-label="${I18N["u/search"]}"><i>search</i></button></form><button type="button" class="UiSearchFilterButton" aria-label="Search filters" aria-expanded="false" hidden><i>tune</i></button></div>` +
+        `<div class="UiLanguagePicker">` +
+        `<button type="button" class="UiLanguageButton" aria-label="Change language" aria-expanded="false" aria-haspopup="menu"><i>language</i></button>` +
+        `</div>${X ? `<button class="use" jsmenu="${USER_DATA_UAA}"><img src="https://beta-storage.vercel.app/${X?.storage_id}=s64-c-k-c0x00ffffff-no-rj"></button>` : `<button class="use" jsmenu="${USER_DATA_UAA}"><i>settings</i></button>`}
     </header><div class="UiLanguageMenu" role="menu" hidden>${languageOptions}</div><div class="UiGuide">` +
         `<a jsnav href="/" aria-label="${I18N["u/home"]}"><i>home</i><span>${I18N["u/home"]}</span></a>` +
         `<a jsnav href="/feed"><i>explore</i><span>Feed</span></a>` +

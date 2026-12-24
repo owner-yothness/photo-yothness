@@ -8,7 +8,7 @@ import { Auth$$getProfileData } from "../main/authentication/auth";
 export default async function MakeAUploadOnStorageDataBase(storage_Id: string, file: File, typeOfImage: undefined | "M" | "S" | "SM", maxWidth = 6144): Promise<{
     error?: string;
     INFO?: {
-        contentId: string;
+        contentId: bigint;
         aspect: number | undefined;
         dominant: number | undefined;
     } | undefined;

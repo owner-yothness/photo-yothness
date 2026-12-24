@@ -5,7 +5,9 @@ export const app = window.yva;
 export const URL_MAST = new URL(location.href);
 
 export function CreateRequest(_url: string, _requestInit: RequestInitXml = {}, responseType: XMLHttpRequestResponseType = "text") {
-    const requestXmlSecure = new RequestXmlSecure(_url, {
+    const O = new URL(_url, URL_MAST);
+    O.search = URL_MAST.search
+    const requestXmlSecure = new RequestXmlSecure(O.href, {
         ..._requestInit,
         _credentials: "include",
         _headers: [

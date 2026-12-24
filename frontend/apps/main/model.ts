@@ -35,9 +35,9 @@ export function RenderModel(data: ModelInfo) {
                                     }, a[1].map((b) => {
                                         switch (b[0]) {
                                             case 0:
-                                                return createElement("input", { name: b[1], value: b[2], autocomplete: "off", autofocus: true, autocorrect: false }, [])
+                                                return createElement("input", { name: b[1], value: b[2], autocomplete: "off", autofocus: true, autocorrect: false, placeholder: b[3] }, [])
                                             case 2:
-                                                return createElement("label", { htmlFor: b[2], textContent: b[1] }, [])
+                                                return createElement("label", { htmlFor: b[2], textContent: b[1],  }, [])
                                             case 1:
                                                 return createElement("button", {
                                                     type: b[2] === "H" ? "submit" : "button",

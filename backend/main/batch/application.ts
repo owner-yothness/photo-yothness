@@ -7,6 +7,7 @@ import { ContinuationDynamic, SearchParameters } from "../../proto/proto.lockups
 import I18N_DATA from "../internationalization/main";
 import { Auth$getDataLoginData } from "../authentication/api";
 import { Auth$$getProfileData } from "../authentication/auth";
+import { UserDataLogin } from "../../proto/proto.config";
 
 interface SearchContinuation {
     entries: string[]
@@ -107,7 +108,7 @@ export async function PageHenadleData(
     hl: string,
     clientName: 0 | 1 | 2 | 3,
     au: number,
-    L = Auth$getDataLoginData(ctx, au ?? 0),
+    L: null | UserDataLogin["users"][0] | Promise<null | UserDataLogin["users"][0]> = Auth$getDataLoginData(ctx, au ?? 0),
     searchParams?: URLSearchParams,
     isPageRenderApplication?: boolean
 ): Promise<PageRenderResult> {
@@ -128,6 +129,7 @@ export async function PageHenadleData(
 
     if ((!DL || USER_DATA == 0 || !USER_DATA) && (
         path === "/feed/you" ||
+        path === "/create/album" ||
         path === "/feed/follow" ||
         path == "/create/profile_fisrt" ||
         path == "/studio/edit" ||
@@ -149,10 +151,7 @@ export async function PageHenadleData(
         path == "/studio/edit"
     ) {
         const isNew = path == "/create/profile_fisrt"
-        const UD = isNew ? ({
-            handle: (Math.random() * 0xffffffffffffff).toString(32),
-            name: DL?.data?.name || ""
-        }) : (await getDatabase()`select name, handle from photography.profile u where u.owner_id = ${DL!.user_id}`)[0]
+        const UD = USER_DATA ? (await getDatabase()`select name, handle from photography.profile u where u.owner_id = ${parseInt(USER_DATA[1], 32)} and u.id = ${USER_DATA[2]}`)[0] : {}
 
         data[9] = [
             isNew ? I18N["profile.create.title"] : I18N["profile.update.title"],
@@ -440,7 +439,7 @@ export async function PageHenadleData(
                         profile.name,
                         history.post_id IS NOT NULL AS has_viewed,
                         (
-                            SELECT min(bit_count(photo.content_id # viewed.content_id))
+                            SELECT MIN(bit_count((('x' || encode(photo.content_id, 'hex'))::bit varying) # (('x' || encode(viewed.content_id, 'hex'))::bit varying)))
                             FROM viewed
                             WHERE photo.content_id IS NOT NULL
                                 AND viewed.content_id IS NOT NULL
@@ -515,6 +514,23 @@ export async function PageHenadleData(
             ) public_posts
         `
         data[2] = sqData[0]?._ as any;
+    } else if (path == "/create/album") {
+        data[9] = [
+            I18N["album.new.title"],
+            [
+                [3, [
+                    [2, I18N["u/title"], "n"],
+                    [0, "n", "", I18N["title.choose"]],
+                    [1, I18N["u/create"], "H"]
+                ], ["data:,", "2daw"]],
+            ],
+            [
+                I18N["model.close"]
+            ]
+        ]
+
+
+
     } else if (path == "/feed/follow") {
         data[2] = (await getDatabase()`
             SELECT json_agg(json_build_array(0, public_posts.image)) AS _
@@ -660,26 +676,31 @@ export async function PageHenadleData(
                 last
             ] : [[I18N["require.profile.btn"], "H", "person", null, [0, "/create/profile_fisrt"]], last]
         ]
-
-        data[2] = USER_DATA_INTO.content || []
+        data[2] = USER_DATA_INTO.content || [];
+        // @ts-ignore
+        (data[2]![1][2] ??= []).unshift([3, "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20height%3D%2224px%22%20width%3D%2224px%22%20fill%3D%22%23fff%22%3E%3Cg%20transform%3D%22translate%287.2%207.2%29%20scale%280.4%29%22%3E%3Cpath%20d%3D%22M4%2C16q-0.42%2C0-0.71-0.29T3%2C15t0.29-0.71T4%2C14H9q0.43%2C0%200.71%2C0.29T10%2C15T9.71%2C15.71T9%2C16H4Zm0-4q-0.42%2C0-0.71-0.29Q3%2C11.43%203%2C11t0.29-0.71T4%2C10h9q0.43%2C0%200.71%2C0.29T14%2C11t-0.29%2C0.71T13%2C12H4ZM4%2C8Q3.58%2C8%203.29%2C7.71Q3%2C7.43%203%2C7T3.29%2C6.29T4%2C6h9q0.43%2C0%200.71%2C0.29T14%2C7T13.71%2C7.71T13%2C8H4ZM16.29%2C19.71Q16%2C19.43%2016%2C19V16H13q-0.42%2C0-0.71-0.29T12%2C15t0.29-0.71T13%2C14h3V11q0-0.43%200.29-0.71T17%2C10t0.71%2C0.29T18%2C11v3h3q0.43%2C0%200.71%2C0.29T22%2C15t-0.29%2C0.71T21%2C16H18v3q0%2C0.43-0.29%2C0.71T17%2C20t-0.71-0.29Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E", "/create/album", I18N["album.new"], 0x888888, -1])
         for (const element of data[2]!) {
             element[1] = BD_I18N[element[1]] ? I18N[BD_I18N[element[1]]] : element[1]
             element
         }
     } else if (path == "/create") {
-        const [w] = await getDatabase()`select 1 from photography.profile where id = ${(USER_DATA as any)[2]} and not hidden`
+        const [w] = await getDatabase()`select storage_id from photography.profile where id = ${(USER_DATA as any)[2]} and not hidden`
         if (w) {
             const createI18n: CreateScreenI18n = [
                 [I18N["u/post"], I18N["profile.picture"]],
                 I18N["profile.picture.change"],
                 I18N["u/back"],
-                I18N["u/publish"]
+                I18N["u/publish"],
+                I18N["upload.post"],
+                I18N["upload.post/desc"],
+                I18N["u/drop"]
             ]
             data[6] = [[], [
                 "",
                 [
-                    `https://beta-storage.vercel.app/${DL?.data?.profile!}=s600-c`,
-                    "/_/Run/Upload/Profile"
+                    `https://beta-storage.vercel.app/${w.storage_id}=s600-c`,
+                    "/_/Run/Upload/Profile",
+                    "/_/Run/Upload",
                 ]
             ], createI18n]
         } else {
@@ -721,25 +742,7 @@ export async function PageHenadleData(
         `
         if (profile) {
             const D = profile.viewer_id ? `p=${profile.id}&v=${profile.viewer_id}&l=${Date.now()}` : null
-            let nextPostHref: string | null = null
-            if (profile.content_id) {
-                const [relatedPost] = await database`
-                    SELECT related.id::text AS id
-                    FROM photography.photo related
-                    JOIN photography.profile related_profile ON related_profile.id = related.profile_id
-                    WHERE related.id::text <> ${String(profile.id)}
-                        AND NOT related_profile.hidden
-                        AND related.content_id IS NOT NULL
-                        AND bit_count(
-                            related.content_id # ${String(profile.content_id)}::bit(64)
-                        ) BETWEEN 1 AND 12
-                    ORDER BY
-                        bit_count(related.content_id # ${String(profile.content_id)}::bit(64)),
-                        related.created_at DESC
-                    LIMIT 1
-                `
-                if (relatedPost) nextPostHref = `/post/${relatedPost.id}`
-            }
+
             data[7][0] = profile.description
                 ? profile.description
                 : I18N["post.default_title"].replace("$NAME", profile.name)
@@ -763,7 +766,6 @@ export async function PageHenadleData(
                 D ? `${JSON.stringify([D, createHash("sha256").update(`${D}\n${process.env.PASS}`).digest("base64url")])}` : undefined,
                 [Number(profile.cache_like || 0), Number(profile.cache_dislike || 0)],
                 profile.is_owner === true,
-                nextPostHref,
             ]
         } else {
 

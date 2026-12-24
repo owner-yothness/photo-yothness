@@ -2,13 +2,13 @@
 import { Animate } from "../utils/animate";
 
 let data: Promise<void> = null!;
-
+import"./index.scss"
 export function Alert(msg: string, time_visible_ms = 5000) {
     data = (data || Promise.resolve()).then(async () => {
         const el = document.createElement("div");
 
         el.textContent = msg;
-        el.className = "alert";
+        el.className = "UiCustomsAlert";
 
         document.body.appendChild(el);
 
@@ -23,7 +23,9 @@ export function Alert(msg: string, time_visible_ms = 5000) {
                     opacity: 1,
                     transform: "translateY(0)"
                 }
-            ]);
+            ], {
+                easing:"ease-out"
+            });
 
             await new Promise<void>(resolve =>
                 setTimeout(resolve, time_visible_ms)
@@ -36,9 +38,11 @@ export function Alert(msg: string, time_visible_ms = 5000) {
                 },
                 {
                     opacity: 0,
-                    transform: "translateY(-15px)"
+                    transform: "translateY(15px)"
                 }
-            ]);
+            ], {
+                easing:"ease-in"
+            });
         } finally {
             el.remove();
         }
@@ -46,3 +50,5 @@ export function Alert(msg: string, time_visible_ms = 5000) {
 
     return data;
 }
+
+window.alert = Alert

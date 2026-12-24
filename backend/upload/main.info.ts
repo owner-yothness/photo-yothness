@@ -47,8 +47,6 @@ export default async function MakeAUploadOnStorageDataBase_Metadata(
         const sorted = [...values.slice(1)].sort((a, b) => a - b);
         const median = sorted[Math.floor(sorted.length / 2)];
 
-        let hash = 0n;
-
         for (let i = 0; i < 64; i++) {
             if (values[i] > median) {
                 hash |= 1n << BigInt(i);
@@ -59,7 +57,7 @@ export default async function MakeAUploadOnStorageDataBase_Metadata(
 
 
     return {
-        contentId: hash.toString(16).padStart(16, "0"),
+        contentId: hash,
         aspect: metadata ? metadata.width / metadata.height : undefined,
         dominant: stats ? ((stats.dominant.r << 16) | (stats.dominant.g << 8) | stats.dominant.b) : undefined
     };

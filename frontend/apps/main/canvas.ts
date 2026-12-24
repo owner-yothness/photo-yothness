@@ -36,6 +36,11 @@ export async function OpenCanvas(data: CreateScreenData) {
     if (element?.parentElement) {
         await closeCaseOpen()
     }
+    const FA = () => {
+        indexBack = -1
+        indexSelected = indexSelected
+        update()
+    }
 
     if (!inicialied) {
         inicialied = true
@@ -68,20 +73,23 @@ export async function OpenCanvas(data: CreateScreenData) {
             while (host.firstChild) {
                 host.firstChild.remove()
             }
-            const editFnHandle = CreateFunctionDrag(host, data, () => {
-                indexBack = -1
-                indexSelected = 1
-                update()
-            }, async (w) => {
-                ToggleStateLoading(true);
-                CreateRequest(data[1][1][1])._send(await canvasToPNGBlob(w), (e) => {
-                    e = ParceAndExecure(e)
-                    ToggleStateLoading(false);
-                    d()
-                })
-            })
+            host.style.setProperty("--app-aspect", "1")
+
             if (indexSelected === 1) {
-                const img = createElement("img", {})
+                const img = createElement("img", {});
+                const editFnHandle = CreateFunctionDrag(host, data, FA, async (w) => {
+                    ToggleStateLoading(true);
+                    CreateRequest(data[1][1][1])._send(await canvasToPNGBlob(w), (e) => {
+                        e = ParceAndExecure(e)
+                        ToggleStateLoading(false);
+                        d()
+                        const url = w.toDataURL("image/png", .6)
+                        for (const element of querySelectorAll<HTMLImageElement>(".use[jsmenu] img")) {
+                            element.src = url
+                        }
+                        w.remove()
+                    })
+                })
                 img.style.opacity = "0";
                 createElement(
                     "div",
@@ -100,15 +108,82 @@ export async function OpenCanvas(data: CreateScreenData) {
                                 textContent: "edit"
                             }),
 
-                        ]), true, img, editFnHandle),
+                        ]), true, img, editFnHandle, data[2][6]),
                         setUploadHoverContent(createElement("button", {
                             textContent: data[2][1]
-                        }), false, img, editFnHandle)
+                        }), false, img, editFnHandle, data[2][6])
                     ],
                     undefined,
                     host
                 )
 
+            } else if (indexSelected === 0) {
+                let file: null | File = null
+                const img = createElement("img", {});
+                img.style.opacity = "0";
+                img.onload = () => {
+                    if (indexSelected === 0 && img.complete && img.src) {
+                        URL.revokeObjectURL(img.src)
+                        img.style.opacity = "1";
+                        host.style.setProperty("--app-aspect", String(img.naturalWidth / img.naturalHeight))
+                    }
+                }
+                createElement(
+                    "div",
+                    {
+                        className: "UiCanvasHost"
+                    },
+                    [
+                        createElement("button", {
+                            className: "UiCanvasBack AA",
+                            ariaLabel: data[2][2]
+                        }, [
+                            createElement("i", { textContent: "arrow_back" }),
+                            document.createTextNode(data[2][2])
+                        ],
+                            {
+                                click: FA as () => void
+                            }
+                        ),
+                        createElement("button", {
+                            className: "UiCanvasNext AA",
+                            ariaLabel: data[2][2]
+                        }, [
+                            createElement("i", { textContent: "\ue255" }),
+                            document.createTextNode(data[2][3])
+                        ],
+                            {
+                                click: async () => {
+                                    if (!file) return
+                                    ToggleStateLoading(true);
+                                    CreateRequest(data[1][1][2])._send(file, (e) => {
+                                        ParceAndExecure(e)
+                                        return ToggleStateLoading(false);
+                                    })
+                                }
+                            }
+                        ),
+                        img,
+                        setUploadHoverContent(
+                            createElement("div", {
+                                className: "UiCanvasPost"
+                            },
+                                [
+                                    createElement("i", { textContent: "photo" }),
+                                    createElement("div", { textContent: data[2][5] }),
+                                    createElement("button", { textContent: data[2][4] })
+                                ]
+                            )
+                            , true, null, (e) => {
+                                host.classList.add("img");
+                                img.src = URL.createObjectURL(e);
+                                file = e
+                            }, data[2][6]
+                        )
+                    ],
+                    undefined,
+                    host
+                )
             }
         }
 

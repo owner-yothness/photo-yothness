@@ -14,6 +14,7 @@ import { Animate } from "./utils/animate";
 import { closeCaseOpen, OpenCanvas } from "./canvas";
 import { ToggleStateLoading } from "./toggles/body.loading";
 
+
 function ColorLAST(V: number) {
     let D = "888888";
     if (V) {
@@ -37,11 +38,12 @@ function isProfileActionReply(value: unknown): value is ProfileActionReply {
 }
 
 
-export function L(e: Event, el: HTMLAnchorElement) {
+export function L(e: Event | null, el: HTMLAnchorElement | URL) {
     if (location.origin !== el.origin) return;
     el.pathname !== location.pathname && window.history.pushState({ url: el.href }, document.title, el.href);
-    e.preventDefault();
+    e && e.preventDefault();
     update();
+    return true
 }
 
 let trackings: string[] = []
@@ -141,7 +143,16 @@ listen(window, "pagehide", sendDataTracking)
 
 const next = [...querySelectorAll<HTMLAnchorElement>("a")].filter(a => a.origin == location.origin);
 
+allEventForServerSizeRender.skp = () => {
+    const main = querySelector<HTMLElement>('[role="main"]');
+    if (main) {
+        main.setAttribute('tabindex', '-1');
+        main.focus();
+    }
+}
 InicializeServerSizeRenderElement()
+
+
 initializeLanguagePicker()
 URL_MAST.searchParams.set("hl", app[0])
 allEventForServerSizeRender.fa = (e: Event) => {
@@ -361,12 +372,12 @@ function DataFeed(el: HTMLElement, data: DataPageRenderApplication["2"]) {
                 }, [
                     createElement("div", { className: "bg-1" }),
                     createElement("div", { className: "bg-0" }),
-                    createElement("div", { className: "count" },
+                    element[5] !== -1 ? createElement("div", { className: "count" },
                         [
                             createElement("i", { textContent: "image" }),
                             document.createTextNode(String(element[5] || "0"))
                         ]
-                    ),
+                    ) : document.createDocumentFragment(),
                     createElement("img", {
                         src: element[1]
                     }),
@@ -917,6 +928,5 @@ export async function Render(el: HTMLElement, payload: PageRenderResult | null) 
 
     }
 }
-
 
 

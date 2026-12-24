@@ -30,7 +30,6 @@ export default async function ServiceUploadProfile(c: Context) {
         if (error) {
             return c.body(ResponseJsonCreateJson([-0x0a, error]))
         }
-        console.log(userData)
         await getDatabase()`
 WITH old_storage AS (
     SELECT id, storage_id

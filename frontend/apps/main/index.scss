@@ -12,7 +12,7 @@ img {
     -webkit-user-drag: none;
 }
 
-*:not(.Album) {
+*:not(.Album):not(.sknav):not([role=main]) {
     transition: box-shadow 200ms, background 200ms, color 200ms;
 
     &:focus-visible {
@@ -469,6 +469,7 @@ html {
 
     [role=main] {
         background-color: #eee;
+        outline: none;
     }
 
 
@@ -776,8 +777,10 @@ i:empty {
     }
 
     position: relative;
+    border-radius: 8px;
     width: 200px;
-    margin: 8px;
+    box-sizing: border-box;
+    padding: 8px;
 
     .count {
         position: absolute;

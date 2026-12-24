@@ -27,12 +27,12 @@ export class ServerApplication extends FramewerkServer.Hono {
 
         this.get("/sitemap.xml", ServerApplication["/sitemap.xml"])
         this.get("/robots.txt", ServerApplication["/robots.txt"])
-        this.post("/_/Run/Upload", handleImageUpload)
         this.post("/_/Run/PostAction", handlePostAction)
         this.get("/_/Cron/DeletePending", handleDeletePending)
         this.post("/_/Run/ProfileAction", handleProfileAction)
         this.post("/_/Run/StudioAction", handleStudioAction)
-
+        
+        this.post("/_/Run/Upload", handleImageUpload)
         this.post("/_/Run/Upload/Profile", ServiceUploadProfile)
         this.post("/_/Run/Application", ServerApplication["/_/Run/Application"])
 
