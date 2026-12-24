@@ -72,7 +72,7 @@ export async function PageHenadle(c: Context) {
     }
     const userData = await L
 
-    let title = (data[7][0] ? data[7][0] + " - " : "") + "Yothness"
+    let title = (data[7][0] ? data[7][0] + " - " : "") + "Yothness Photo"
 
 
     const searchFilters = extra?.[0] === 0 ? extra[1] : undefined
@@ -125,17 +125,31 @@ export async function PageHenadle(c: Context) {
 
     const Info: DataPageRenderApplication[7] = data[7]
 
+    Info[5] = Info[5] || "summary_large_image"
 
+
+    const connic = new URL(Info[4] || url.pathname, url.origin);
+    const title_ = escapeHTML(Info[0] || "Yothness Photo")
+    const desc = escapeHTML(Info[1] || "")
+    const image = Info[2] || `/s/img/applications/app_banner-12.png`
 
     const HTML = `<!doctype html><html lang="${I18N.ID}"><head>` +
     /*  */`<meta charset="UTF-8">` +
-    /*  */`<meta property="og:image" content="${Info[2] || `/s/img/applications/app_banner-12.png`}">` +
-    /*  */`<meta property="og:title" content="${escapeHTML(Info[0]) || "Yothness Photo"}">` +
+    /*  */`<meta name="application-name" content="Yothness Photo">` +
+    /*  */`<meta property="og:image" content="${image}">` +
+    /*  */`<meta property="twitter:image" content="${image}">` +
+    /*  */`<meta property="twitter:card" content="${Info[5]}">` +
+    /*  */`<meta property="twitter:title" content="${title_}">` +
+    /*  */`<meta property="twitter:description" content="${desc}">` +
+    /*  */`<meta property="og:title" content="${title_}">` +
+    /*  */`<meta property="og:url" content="${connic}">` +
+    /*  */`<link rel="canonical" href="${connic}" />` +
     /*  */`<link rel="preload" href="https://beta-storage.vercel.app/gen_204" as="fetch">` +
     /*  */`<link rel="preconnect" href="https://beta-storage.vercel.app">` +
     /*  */`<link rel="dns-prefetch" href="https://beta-storage.vercel.app">` +
     /*  */`<link as="script" rel="preload" href="${MAIN_JS}" nonce="${nonce}">` +
-    /*  */`<meta property="description" content="${escapeHTML(Info[1] || "")}">` +
+    /*  */`<meta property="description" content="${desc}">` +
+    /*  */`<meta property="og:description" content="${desc}">` +
     /*  */`<meta property="keywords" content="${escapeHTML(Info[3] || "")}">` +
     /*  */JSON_LD +
     /*  */`<script nonce="${nonce}">window.yva=${JSON.stringify(YOTH_VALUE_AUTH)}</script>` +

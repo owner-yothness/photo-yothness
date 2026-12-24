@@ -412,7 +412,7 @@ export async function PageHenadleData(
                     ],
                 ],
             ]]
-            data[7][0] = `${titles[section]} - ${studio.name || "Yothness"}`
+            data[7][0] = `${titles[section]} - ${studio.name}`
         }
     } else if (path == "/") {
         if (DL) {
@@ -1172,6 +1172,7 @@ LIMIT 1;`
                     }
                 ]
             }
+
             data[3] = [
                 [
                     `https://beta-storage.vercel.app/${userData.storage_id}=s71-c0xff0f0f0f-no-rj`, ""
@@ -1199,6 +1200,14 @@ LIMIT 1;`
                     [I18N["u/album"], "/@" + userData.handle + "/albums"],
                     [I18N["u/collaborations"], "/@" + userData.handle + "/collabs"],
                 ]
+            ]
+            data[7] = [
+                userData.name,
+                " ",
+                `https://beta-storage.vercel.app/${userData.storage_id}=s420-c-no-rj`,
+                " ",
+                "/@" + userData.handle,
+                "summary"
             ]
             data[2] = userData.content || []
             if (data[2]!.length) {

@@ -134,7 +134,9 @@ export type DataPageRenderApplication = [
         Title: string,
         Description?: string,
         image?: string,
-        keywords?: string
+        keywords?: string,
+        connic?: string,
+        twitterCard?: "summary_large_image" | "summary" | "app" | "player",
     ],
     AlbumScreen?: [
         Name: string,
