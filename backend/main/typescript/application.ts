@@ -4,14 +4,17 @@ import { isDev } from "../../constants";
 import { PageHenadle } from "../../controller/main.handle";
 import { getDatabase } from "../../database/context.sql";
 import { handlePostAction } from "../../domains/posts/actions";
-import { handleDeletePending } from "../../domains/posts/delete-pending";
-import { handleImageUpload } from "../../domains/uploads/handler";
+import { handleDeletePending } from "../../domains/posts/delete-pending"
 import { handleProfileAction } from "../../domains/profiles/actions";
 import { handleStudioAction } from "../../domains/studio/actions";
-import { createHash, randomBytes } from "crypto";
-import { Auth$getDataLoginData, Auth$setDataLoginDataByCookie } from "../authentication/api";;
+import { createHash, createHmac, randomBytes } from "crypto";
+import { Auth$getDataLoginData, Auth$setDataLoginDataByCookie, decodeLoginData } from "../authentication/api";;
 import { PageHenadleData } from "../batch/application";
 import { HandleError } from "../../controller/err.handle";
+import ResponseJsonCreateJson from "../../modules/utils/response.json";
+import { handleImageUpload } from "../../upload/main.handler";
+import ServiceUploadProfile from "../../upload/profile.service";
+import { setCookie } from "hono/cookie";
 
 const ONE_DAY = 7 * 24 * 60 * 60 * 1000;
 
@@ -29,6 +32,8 @@ export class ServerApplication extends FramewerkServer.Hono {
         this.get("/_/Cron/DeletePending", handleDeletePending)
         this.post("/_/Run/ProfileAction", handleProfileAction)
         this.post("/_/Run/StudioAction", handleStudioAction)
+
+        this.post("/_/Run/Upload/Profile", ServiceUploadProfile)
         this.post("/_/Run/Application", ServerApplication["/_/Run/Application"])
 
         this.get("/", PageHenadle)
@@ -66,12 +71,59 @@ export class ServerApplication extends FramewerkServer.Hono {
             "Cache-Control": "max-age=3600"
         })
     }
-   
-    private static async "/handle_login"(c: FramewerkServer.Context) {
-        const { next, code, passive } = c.req.query();
-        const [D] = await getDatabase()`DELETE FROM acc.login_code WHERE code = ${code} RETURNING cookies;`
-        D && await Auth$setDataLoginDataByCookie(c, D.cookies)
 
+    private static async "/handle_login"(c: FramewerkServer.Context) {
+        const { next, code, passive, index_channel = "0", au = "0" } = c.req.query();
+        const [D] = code ? await getDatabase()`DELETE FROM acc.login_code WHERE code = ${code} RETURNING cookies;` : []
+
+
+        if (D) {
+            await Auth$setDataLoginDataByCookie(c, D.cookies)
+        }
+        const userSessionData = D && code ? decodeLoginData(D.cookies)?.users[+au] : await Auth$getDataLoginData(c, +au)
+
+        if (!userSessionData) return c.newResponse(null, 403);
+        const profile_id = (await getDatabase()`WITH inserted AS (
+    INSERT INTO photography.profile (name, storage_id, owner_id)
+    SELECT source.name, source.profile, source.id
+    FROM acc.users AS source
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM photography.profile AS p
+        WHERE p.owner_id = ${userSessionData.user_id}
+    ) and source.id = ${userSessionData.user_id}
+    RETURNING id
+), ac as (
+SELECT id
+FROM photography.profile
+WHERE owner_id = ${userSessionData.user_id}
+OFFSET ${Number(index_channel)})
+
+select id from (
+select * from ac
+union all
+select * from inserted
+)
+
+`)[0]?.id
+        if (!profile_id) return c.newResponse(null, 403);
+        const expires = new Date;
+        expires.setMonth(expires.getMonth() + 1)
+        const userDataFastLogin = Buffer.from(`${expires.getTime().toString(32)}\n\b${userSessionData.user_id.toString(32)}\n\b${profile_id}`, "utf8").toString("base64url")
+        const data = userDataFastLogin
+        setCookie(c, "LOGIN_INFO",
+            data + ":" + createHmac('sha256', process.env.PASS!)
+                .update(data)
+                .digest('base64url'),
+            {
+                secure: isDev,
+                priority: "Medium",
+                sameSite: isDev ? "Lax" : "None",
+                path: "/",
+                expires,
+                httpOnly: true
+            }
+        );
         if (passive === "mode") {
             const nonce = randomBytes(12).toString("base64url")
             return c.html("<!DOCTYPE html><script nonce=\"" + nonce + "\">window.top.location.reload()</script>", 200, {
@@ -85,7 +137,7 @@ export class ServerApplication extends FramewerkServer.Hono {
 
 
 
-        
+
         try {
             const { path, hl, cl, authuser = "0", tk } = c.req.query()
 
@@ -142,7 +194,7 @@ export class ServerApplication extends FramewerkServer.Hono {
             const data = new URLSearchParams(await c.req.text())
             const DATA = await PageHenadleData(c, path, hl || "en", +cl as 1, +authuser, undefined, data)
 
-            return c.body(`)}]',${JSON.stringify(JSON.stringify(DATA))},[["a",-1]]`, { headers: { "Content-Type": "application/json" } })
+            return c.body(ResponseJsonCreateJson(DATA), { headers: { "Content-Type": "application/json" } })
         } catch (error) {
             console.log(error)
             return c.newResponse(null, 204)

@@ -1,1 +1,128 @@
-export * from "./canvas"
+import { createElement } from "../shared/scripts/utils/document/create";
+import type { CreateScreenData } from "../types";
+import { Animate } from "./utils/animate";
+import "./canvas.scss"
+import { querySelector, querySelectorAll } from "../shared/scripts/utils/document/selector";
+import { setUploadHoverContent } from "./setUploadHoverContent";
+import { listen } from "../shared/scripts/utils/events/simple";
+import { CreateFunctionDrag } from "./canvas/drag";
+import { ToggleStateLoading } from "./toggles/body.loading";
+import { CreateRequest } from "./conf";
+import canvasToPNGBlob from "./canvas/convert.jpg";
+import { ParceAndExecure } from "./utils/execute.responce";
+
+
+let element: Element = null!
+
+
+
+let inicialied = false, actived = false;
+export async function closeCaseOpen() {
+    actived = false
+    if (element && element.parentElement) {
+        await Animate(element, [
+            { transform: "translateY(0)", opacity: "1" },
+            { transform: "translateY(12px)", opacity: "0" }
+        ])
+        try {
+            element.parentElement!.removeChild(element)
+            element.remove()
+        } catch { }
+    }
+}
+let d: Function
+export async function OpenCanvas(data: CreateScreenData) {
+    actived = true
+    if (element?.parentElement) {
+        await closeCaseOpen()
+    }
+
+    if (!inicialied) {
+        inicialied = true
+        d = listen(document, "keyup", (d?: any) => {
+            if (location.pathname === "/create" && element && element.parentElement && actived && (!d || d.key == "Escape")) {
+                try {
+                    history.back()
+                } catch {
+                    location.pathname = "/"
+                }
+            }
+        })
+    }
+    const host = createElement("div", {
+        className: "UiCanvasHost"
+    });
+
+    let indexSelected = 0;
+    let indexBack = 0;
+    const update = () => {
+        document.documentElement.removeAttribute("upload-edit")
+        if (indexBack !== indexSelected || !host.firstElementChild) {
+            indexBack = indexSelected
+            const array = querySelectorAll<HTMLButtonElement>(".UiCanvasTop button", element)
+            for (let index = 0; index < array.length; index++) {
+                const element = array[index];
+                element.ariaSelected = String(index == indexSelected)
+            }
+
+            while (host.firstChild) {
+                host.firstChild.remove()
+            }
+            const editFnHandle = CreateFunctionDrag(host, data, () => {
+                indexBack = -1
+                indexSelected = 1
+                update()
+            }, async (w) => {
+                ToggleStateLoading(true);
+                CreateRequest(data[1][1][1])._send(await canvasToPNGBlob(w), (e) => {
+                    e = ParceAndExecure(e)
+                    ToggleStateLoading(false);
+                    d()
+                })
+            })
+            if (indexSelected === 1) {
+                const img = createElement("img", {})
+                img.style.opacity = "0";
+                createElement(
+                    "div",
+                    {
+                        className: "UiCanvasHost PC"
+                    },
+                    [
+                        setUploadHoverContent(createElement("div", {
+                            className: "Img"
+                        }, [
+                            createElement("img", {
+                                src: data[1][1][0]
+                            }),
+                            img,
+                            createElement("i", {
+                                textContent: "edit"
+                            }),
+
+                        ]), true, img, editFnHandle),
+                        setUploadHoverContent(createElement("button", {
+                            textContent: data[2][1]
+                        }), false, img, editFnHandle)
+                    ],
+                    undefined,
+                    host
+                )
+
+            }
+        }
+
+    }
+    element = document.body.appendChild(createElement("div", {
+        className: "UiCanvas"
+    },
+        [host,
+            createElement("div", { className: "UiCanvasTop" }, data[2][0].map((tx, ind) => createElement("button", { textContent: tx }, undefined, { click: () => ((indexSelected = ind), update()), focus: () => ((indexSelected = ind), update()) })))
+        ]))
+    update()
+
+    await Animate(element, [
+        { transform: "translateY(12px)", opacity: "0" },
+        { transform: "translateY(0)", opacity: "1" },
+    ])
+} 

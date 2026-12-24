@@ -6,11 +6,14 @@ export const URL_MAST = new URL(location.href);
 
 export function CreateRequest(_url: string, _requestInit: RequestInitXml = {}, responseType: XMLHttpRequestResponseType = "text") {
     const requestXmlSecure = new RequestXmlSecure(_url, {
+        ..._requestInit,
         _credentials: "include",
-        _headers: [],
+        _headers: [
+            ["X-Origin", location.origin],
+            ["X-Yoth-Authuser", String(app[2])]
+        ],
         _method: "POST",
         _cache: "no-store",
-        ..._requestInit
     })
     requestXmlSecure._xml.responseType = responseType
     return requestXmlSecure

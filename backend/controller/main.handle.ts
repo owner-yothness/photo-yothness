@@ -7,7 +7,7 @@ import { Auth$getDataLoginData } from "../main/authentication/api";
 import { URLSearchParams } from "node:url";
 
 import { getCookie, setCookie } from "hono/cookie";
-import I18N_DATA, { I18N_DATA_KEYS } from "../main/internationalization/language";
+import I18N_DATA, { I18N_DATA_KEYS } from "../main/internationalization/main";
 import { decodeSearchParameters, PageHenadleData } from "../main/batch/application";
 
 
@@ -71,6 +71,7 @@ export async function PageHenadle(c: Context) {
         ([sort, type]) => sort === searchParameters.sort && type === searchParameters.type
     )?.[2] || ""
     const searchValue = escapeHTML(url.searchParams.get("q") || "")
+  
     const languageOptions = I18N_DATA_KEYS?.map?.((language) => {
         const selected = language === HL ? ' aria-current="true"' : ""
         const name = I18N_DATA[language as keyof typeof I18N_DATA].NAME
@@ -86,17 +87,19 @@ export async function PageHenadle(c: Context) {
         ${userData ? `<button class="use" jsmenu="${USER_DATA_UAA}"><img src="https://beta-storage.vercel.app/${userData.data?.profile}=s64-c-k-c0x00ffffff-no-rj"></button>` : `<button class="use" jsmenu="${USER_DATA_UAA}"><i>settings</i></button>`}
     </header><div class="UiLanguageMenu" role="menu" hidden>${languageOptions}</div><div class="UiGuide">` +
         `<a jsnav href="/" aria-label="${I18N["u/home"]}"><i>home</i><span>${I18N["u/home"]}</span></a>` +
-        `<a jsnav href="/feed"><i>explore</i><span>${I18N["nav.feed"]}</span></a>` +
+        `<a jsnav href="/feed"><i>explore</i><span>Feed</span></a>` +
         `<a jsnav href="/create" aria-label="${I18N["u/create"]}"><i>add</i><span>${I18N["u/create"]}</span></a>` +
-        `<a jsnav href="/feed/follow"><i>favorite</i><span>${I18N["nav.follow"]}</span></a>` +
-        `<a jsnav href="/feed/you"><i>person</i><span>${I18N["nav.you"]}</span></a>` +
+        `<a jsnav href="/feed/follow"><i>favorite</i><span>${I18N["u/following"]}</span></a>` +
+        `<a jsnav href="/feed/you"><i>person</i><span>${I18N["u/you"]}</span></a>` +
         `<a jsnav href="/about"><i>info</i><span>${I18N["u/about"]}</span></a>` +
 
         `</div><div jsref="pma" role="main" jsdata="${escapeHTML(JSON.stringify(page))}" ssr><div class="sp2"></div></div>`
 
     const YOTH_VALUE_AUTH = [
         HL,
-        createRealtimeToken()
+        createRealtimeToken(),
+        "0",
+        ""
     ]
 
     return c.html(`<!doctype html><html itemscope itemtype="http://schema.org/WebPage" lang="${I18N.ID}"><head><meta charset="UTF-8">${JSON_LD}<img style="display:none" src="https://beta-storage.vercel.app/gen_204"/><link rel="search" type="application/opensearchdescription+xml" href="/opensearch?hl=${HL}" title="Yothness"><link href="${IMAGE_FAVICON_MAIN}" rel="icon"><meta name="theme-color" content="#fff"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#211"><meta content="width=device-width,minimum-scale=1.0" name="viewport"><meta content="dark light" name="color-scheme"><meta content="origin" name="referrer"><title>${escapeHTML(title)}</title><script nonce="${nonce}">window._startAt=Date.now()</script><link href="${MAIN_CSS}" rel="stylesheet" nonce="${nonce}"><style>[hidden]{display:none}</style></head><body dir="${I18N.DIR}"><script nonce="${nonce}">window.yva=${JSON.stringify(YOTH_VALUE_AUTH)}</script>${body}<script src="${MAIN_JS}" defer nonce="${nonce}"></script>${!userData ? `<iframe src="${AUTH_HOST}&hl=${HL}&passive=true&continue=${encodeURIComponent(url.origin + "/handle_login?passive=mode")}" style="display:none">` : ""}</body></html>`, 200, {

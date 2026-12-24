@@ -31,7 +31,7 @@ function encodeLoginData(data: UserDataLogin): string {
     return Buffer.from(buffer).toString("base64url");
 }
 
-function decodeLoginData(lsid: string): UserDataLogin | null {
+export function decodeLoginData(lsid: string): UserDataLogin | null {
     try {
         const message = UsersLoggedData.decode(Buffer.from(lsid, "base64url"));
         const obj = UsersLoggedData.toObject(message, {
@@ -179,4 +179,5 @@ export async function Auth$setDataLoginDataByCookie(c: Context, LSID: string) {
     }
     setCookie(c, "LSID", LSID, options);
     await setSignedCookie(c, "SID", hashLSID(LSID), process.env.PASS!, OTA);
+    return 
 }

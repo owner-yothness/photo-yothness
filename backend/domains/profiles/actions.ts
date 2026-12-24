@@ -1,7 +1,7 @@
 import type { Context } from "hono"
 import { getDatabase } from "../../database/context.sql"
 import { Auth$getDataLoginData } from "../../main/authentication/api"
-import I18N_DATA from "../../main/internationalization/language"
+import I18N_DATA from "../../main/internationalization/main"
 
 type FollowAction = "follow" | "unfollow"
 
@@ -15,7 +15,7 @@ export async function handleProfileAction(c: Context) {
         form = await c.req.formData()
     } catch (error) {
         console.error("Invalid profile action request", error)
-        return c.json({ ok: false, error: I18N["profile.follow.invalid_request"] }, 400)
+        return c.json({ ok: false, error: "profile.follow.invalid_request" }, 400)
     }
 
     const action = form.get("action")
@@ -27,7 +27,7 @@ export async function handleProfileAction(c: Context) {
         !Number.isSafeInteger(userIndex) ||
         userIndex < 0
     ) {
-        return c.json({ ok: false, error: I18N["profile.follow.invalid_request"] }, 400)
+        return c.json({ ok: false, error: "profile.follow.invalid_request" }, 400)
     }
 
     let user
@@ -35,10 +35,10 @@ export async function handleProfileAction(c: Context) {
         user = await Auth$getDataLoginData(c, userIndex)
     } catch (error) {
         console.error("Profile action authentication failed", error)
-        return c.json({ ok: false, error: I18N["profile.follow.unavailable"] }, 503)
+        return c.json({ ok: false, error: "profile.follow.unavailable" }, 503)
     }
     if (!user) {
-        return c.json({ ok: false, error: I18N["profile.follow.signin_required"] }, 401)
+        return c.json({ ok: false, error: "profile.follow.signin_required" }, 401)
     }
 
     try {
@@ -101,17 +101,17 @@ export async function handleProfileAction(c: Context) {
         })
 
         if (result.error === "not_found") {
-            return c.json({ ok: false, error: I18N["profile.follow.not_found"] }, 404)
+            return c.json({ ok: false, error: "profile.follow.not_found" }, 404)
         }
         if (result.error === "self") {
-            return c.json({ ok: false, error: I18N["profile.follow.self"] }, 400)
+            return c.json({ ok: false, error: "profile.follow.self" }, 400)
         }
         if (result.error === "profile_required") {
-            return c.json({ ok: false, error: I18N["profile.follow.profile_required"] }, 409)
+            return c.json({ ok: false, error: "profile.follow.profile_required" }, 409)
         }
         return c.json({ ok: true, followed: result.followed, subscriptions: result.subscriptions })
     } catch (error) {
         console.error("Profile action failed", error)
-        return c.json({ ok: false, error: I18N["profile.follow.unavailable"] }, 503)
+        return c.json({ ok: false, error: "profile.follow.unavailable" }, 503)
     }
 }

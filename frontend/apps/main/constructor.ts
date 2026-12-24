@@ -3,12 +3,16 @@ import { createElement } from "../shared/scripts/utils/document/create";
 import { querySelector, querySelectorAll } from "../shared/scripts/utils/document/selector";
 import { listen, unlisten } from "../shared/scripts/utils/events/simple";
 import { allEventForServerSizeRender, InicializeServerSizeRenderElement, refServerSizeRenderElement } from "../shared/scripts/utils/ssr/resolve";
-import { closeCaseOpen, OpenCanvas } from "./canvas/canvas";
+
 
 import { app, CreateRequest, URL_MAST } from "./conf";
 import { RenderModel } from "./model";
+import { ParceAndExecure } from "./utils/execute.responce";
 import { createPostActions } from "./post/actions";
 import { RenderStudio } from "./studio";
+import { Animate } from "./utils/animate";
+import { closeCaseOpen, OpenCanvas } from "./canvas";
+import { ToggleStateLoading } from "./toggles/body.loading";
 
 function ColorLAST(V: number) {
     let D = "888888";
@@ -183,23 +187,15 @@ const update = (sk?: boolean) => {
     URL_MAST.searchParams.set("cl", "1")
     URL_MAST.searchParams.set("path", location.pathname)
     const requestXmlSecure = CreateRequest(URL_MAST.href, { _signal: abort && abort.signal })
-    document.body.toggleAttribute("loading", true)
+    ToggleStateLoading(true)
     querySelector<HTMLElement>(":focus")?.blur?.()
     const data = new URLSearchParams(location.search);
     data.set("t", app[1][0])
     data.set("p", app[1][1])
 
-    requestXmlSecure._send(data.toString(), (data) => {
-
-
-        document.body.toggleAttribute("loading", false)
-        data = JSON.parse("[" + data.slice(5) + "]");
-
-        const info = data[1] as Array<[string, string | number]>;
-
-        data = JSON.parse(data[0]) as PageRenderResult
-
-
+    requestXmlSecure._send(data.toString(), (jsonStr) => {
+        ToggleStateLoading(false)
+        const [data, info] = ParceAndExecure(jsonStr)
         if (data[0] !== -11) data[0][7]?.[0] && (document.title = data[0][7][0])
         Render(refServerSizeRenderElement.pma, data)
         for (const element of info) {
@@ -913,16 +909,14 @@ export async function Render(el: HTMLElement, payload: PageRenderResult | null) 
     try {
         el.dispatchEvent(new Event("rendered"))
         const elB = querySelector(".PostPage") || el
-        r || data[9] || elB?.getAnimations()[0]?.cancel()
-        r || data[9] || await elB?.animate([
+        r || data[9] || await Animate(elB, [
             { transform: !data[5] || is ? "translateY(-16px)" : "scale(1.1)", opacity: "0" },
             { transform: "translateY(0)", opacity: "1" },
-        ], {
-            duration: 300,
-            iterations: 1,
-            easing: "ease-out"
-        }).finished
+        ])
     } catch (error) {
 
     }
 }
+
+
+

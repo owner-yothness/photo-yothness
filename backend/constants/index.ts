@@ -6,3 +6,4 @@ export const IMAGE_FAVICON_MAIN = "/s/static/12/img/favicon.ico"
 export const AUTH_HOST = `https://yothness.vercel.app/serviceLogin?${isDev ?"XXP=RUN&":""}source=yphoto`
 export const USER_DATA_UAA = `https://yothness.vercel.app/widget/menu?${isDev ?"XXP=RUN&":""}source=yphoto`
 
+export const MAX_UPLOAD_BYTES = 32 * 1024 * 1024

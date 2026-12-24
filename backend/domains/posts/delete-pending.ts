@@ -1,6 +1,6 @@
 import type { Context } from "hono"
 import { getDatabase } from "../../database/context.sql"
-import { removeImage } from "../uploads/storage"
+import { MakeAUploadOnStorageDataBase_RemoveImage } from "../../upload/main.storage"
 
 const BATCH_SIZE = 100
 
@@ -33,7 +33,7 @@ export async function handleDeletePending(c: Context) {
     let failed = 0
     for (const item of pending) {
         try {
-            await removeImage(String(item.storage_key))
+            await MakeAUploadOnStorageDataBase_RemoveImage(String(item.storage_key))
             await database`
                 DELETE FROM photography.delete_pending
                 WHERE post_id = ${String(item.post_id)}

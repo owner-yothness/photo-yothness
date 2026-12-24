@@ -61,60 +61,19 @@ export type CreateScreenPost = [
 ]
 
 export type CreateScreenI18n = [
-    CreateMode: [TypeLabel: string, Post: string, StoryPost: string, PostTitle: string, PostDescription: string, ChooseImage: string],
-    Canvas: [
-        Fields: [Zoom: string, Radius: string, Blur: string, Shadow: string, BackgroundDim: string],
-        TextEditor: [
-            StoryPlaceholder: string,
-            SelectLayer: string,
-            LinkPlaceholder: string,
-            LinkLabelPlaceholder: string,
-            Presets: [Classic: string, Modern: string, Typewriter: string, Elegant: string],
-            LinkUrl: string,
-            Cancel: string,
-            EditText: string,
-            Done: string,
-            Text: string,
-            Font: string,
-            Size: string,
-            Layer: string,
-            Color: string,
-            Delete: string,
-            LinkLayer: string,
-            TextLayer: string
-        ],
-        Actions: [
-            OpenCanvas: string,
-            CenterImage: string,
-            AddText: string,
-            AddLink: string,
-            DeleteText: string,
-            ExportPng: string,
-            ExportJpg: string,
-            FramedLayout: string,
-            FillCanvas: string,
-            AddImageLayer: string,
-            RemoveImage: string,
-            AddImage: string,
-            SaveImage: string,
-            ShareStory: string,
-            UploadStory: string
-        ],
-        Upload: [
-            Uploading: string,
-            Failed: string,
-            InvalidPostLink: string,
-            Complete: string,
-            PreparingStory: string,
-            PrepareFailed: string,
-            PostKind: string,
-            StoryKind: string,
-            EditorFailed: string
-        ]
-    ]
+    TopActions: string[],
+    ChangePIC: string,
+    Back: string,
+    Publish: string,
 ]
 
-export type CreateScreenData = [posts: CreateScreenPost[], error: string | null, i18n: CreateScreenI18n]
+export type CreateScreenData = [posts: CreateScreenPost[], DataOfPage: [
+    any,
+    [
+        ProfilePicCurrentUrl: string,
+        UrlPushApi: string
+    ]
+], i18n: CreateScreenI18n]
 
 export type DataPageRenderApplication = [
     JsonLDData: null | object[],

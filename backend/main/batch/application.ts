@@ -4,8 +4,9 @@ import { getDatabase } from "../../database/context.sql";
 import { AUTH_HOST } from "../../constants";
 import { createHash, randomBytes } from "crypto";
 import { ContinuationDynamic, SearchParameters } from "../../proto/proto.lockups";
-import I18N_DATA from "../internationalization/language";
+import I18N_DATA from "../internationalization/main";
 import { Auth$getDataLoginData } from "../authentication/api";
+import { Auth$$getProfileData } from "../authentication/auth";
 
 interface SearchContinuation {
     entries: string[]
@@ -110,6 +111,14 @@ export async function PageHenadleData(
     searchParams?: URLSearchParams,
     isPageRenderApplication?: boolean
 ): Promise<PageRenderResult> {
+    const w = Auth$$getProfileData(ctx)
+    if (w === 0) {
+        const U = new URL(ctx.req.url);
+        U.pathname = path
+        return [-11, `${AUTH_HOST}&hl=${hl}&continue=${encodeURIComponent(U.origin + "/handle_login?next=" + encodeURIComponent(U.href))}`]
+    }
+
+    const USER_DATA = Auth$$getProfileData(ctx)
     const DL = await L;
     const data: DataPageRenderApplication = [null, null, null, null, null, null, null, [""]]
     const I18N = I18N_DATA[hl as keyof typeof I18N_DATA]
@@ -117,7 +126,7 @@ export async function PageHenadleData(
     const isStudioRoute = path === "/studio" || path.startsWith("/studio/")
     let extra: PageExtraData | undefined
 
-    if (!DL && (
+    if ((!DL || USER_DATA == 0 || !USER_DATA) && (
         path === "/feed/you" ||
         path === "/feed/follow" ||
         path == "/create/profile_fisrt" ||
@@ -129,9 +138,7 @@ export async function PageHenadleData(
         U.pathname = path;
         data[1] = [
             I18N["signin.title"],
-            path === "/feed/follow"
-                ? I18N["signin.subtitle.follow"]
-                : I18N["sigin.subtitle"],
+            I18N["sigin.subtitle"],
             path === "/feed/follow" ? "favorite" : "person",
             [
                 [`${AUTH_HOST}&hl=${hl}&continue=${encodeURIComponent(U.origin + "/handle_login?next=" + encodeURIComponent(U.href))}`, I18N["u/signin"]]
@@ -150,13 +157,13 @@ export async function PageHenadleData(
         data[9] = [
             isNew ? I18N["profile.create.title"] : I18N["profile.update.title"],
             [
-                [0, isNew ? I18N["profile.create.channel"] : "", "main"],
+                [0, isNew ? I18N["profile.create.title"] : "", "main"],
                 [3, [
                     [2, I18N["profile.name"], "n"],
                     [0, "n", UD.name],
                     [2, I18N["profile.handle"], "h"],
                     [0, "h", "@" + UD.handle],
-                    [1, isNew ? I18N["profile.create.submit"] : I18N["profile.publish"], "H"]
+                    [1, isNew ? I18N["u/create"] : I18N["profile.publish"], "H"]
                 ], ["data:,", "2daw"]],
             ],
             [
@@ -343,7 +350,7 @@ export async function PageHenadleData(
                         "Could not reach the server",
                     ],
                     [
-                        I18N["name.wellcome"],
+                        "{name}",
                         "creator",
                         "Posts",
                         "Views",
@@ -362,7 +369,7 @@ export async function PageHenadleData(
                         "Caption",
                         "Image description",
                         "Save",
-                        I18N["count.views"],
+                        "{view}",
                         "No posts yet. Upload your first photo above.",
                     ],
                     [
@@ -384,7 +391,7 @@ export async function PageHenadleData(
                         "Published posts",
                         "Total views",
                         "Total likes",
-                        I18N["view.last.7.days"],
+                        "last 7 days",
                         "No views recorded in the last 7 days.",
                     ],
                     [
@@ -401,7 +408,7 @@ export async function PageHenadleData(
                     ],
                     [
                         "YOTHNESS PHOTO",
-                        I18N["handle.workspace"],
+                        "?",
                         I18N["u/see_profile"],
                     ],
                 ],
@@ -531,7 +538,7 @@ export async function PageHenadleData(
                 I18N["feed.none/desc"],
                 "dynamic_feed",
                 [
-                    ["/newless", I18N["feed.newless"]]
+
                 ]
             ]
         }
@@ -660,105 +667,28 @@ export async function PageHenadleData(
             element
         }
     } else if (path == "/create") {
-        const createI18n: CreateScreenI18n = [
-            [
-                "Create type",
-                "Post",
-                "Story post",
-                "Create a post",
-                "Upload an image at its original aspect ratio.",
-                "Choose image",
-            ],
-            [
-                ["Zoom", "Radius", "Blur", "Shadow", "Background dim"],
+        const [w] = await getDatabase()`select 1 from photography.profile where id = ${(USER_DATA as any)[2]} and not hidden`
+        if (w) {
+            const createI18n: CreateScreenI18n = [
+                [I18N["u/post"], I18N["profile.picture"]],
+                I18N["profile.picture.change"],
+                I18N["u/back"],
+                I18N["u/publish"]
+            ]
+            data[6] = [[], [
+                "",
                 [
-                    "Type your story text",
-                    "Select a text layer",
-                    "https://your-link.com",
-                    "Link label",
-                    ["Classic", "Modern", "Typewriter", "Elegant"],
-                    "Link URL",
-                    "Cancel",
-                    "Edit text",
-                    "Done",
-                    "Text",
-                    "Font",
-                    "Size",
-                    "Layer",
-                    "Color",
-                    "Delete",
-                    "Link",
-                    "Text",
-                ],
-                [
-                    "Canvas Open",
-                    "Center image",
-                    "Add text",
-                    "Add link",
-                    "Delete text",
-                    "Export PNG",
-                    "Export JPG",
-                    "Framed layout",
-                    "Fill canvas",
-                    "Add image layer",
-                    "Remove image",
-                    "Add image",
-                    "Save image",
-                    "Share story",
-                    "Upload story",
-                ],
-                [
-                    "Uploading {kind}",
-                    "{kind} upload failed",
-                    "Upload succeeded, but the post link was invalid",
-                    "Upload complete. Opening post",
-                    "Preparing story image",
-                    "Could not prepare story image",
-                    "post",
-                    "story",
-                    "Unable to initialize the editor",
-                ],
-            ],
-        ]
-        data[6] = [[], null, createI18n]
-        const requestedIds = searchParams?.get("r")
-        if (requestedIds) {
-            const ids = [...new Set(requestedIds.split(",").map((id) => id.trim()))]
-            const invalidId = ids.some((id) => !/^[A-Za-z0-9_-]{1,128}$/.test(id))
-            if (invalidId) {
-                data[6] = [[], I18N["create.invalid_ids"], createI18n]
-            } else if (ids.length > 9) {
-                data[6] = [[], I18N["create.max_posts"], createI18n]
-            } else {
-                const database = getDatabase()
-                const posts = await database`
-                    SELECT
-                        p.id::text AS id,
-                        'https://beta-storage.vercel.app/' || COALESCE(p.storage_id, '') || '=s1200-c0xff0f0f0f-no-rj' AS "imageSrc",
-                        COALESCE(p.description, '') AS description,
-                        COALESCE(a.name, '') AS "authorName",
-                        COALESCE(a.handle, '') AS "authorHandle",
-                        COALESCE('/@' || a.handle, '') AS "authorProfileHref",
-                        '/post/' || p.id::text AS "postHref",
-                        COALESCE(p.created_at::text, '') AS "createdAt"
-                    FROM photography.photo p
-                    JOIN photography.profile a ON a.id = p.profile_id
-                    WHERE p.id::text = ANY(${database.array(ids)}::text[])
-                        AND NOT a.hidden
-                    ORDER BY array_position(${database.array(ids)}::text[], p.id::text)
-                `
-                const createPosts: CreateScreenPost[] = posts.map((post): CreateScreenPost => [
-                    String(post.id),
-                    String(post.imageSrc),
-                    String(post.description),
-                    String(post.authorName),
-                    String(post.authorHandle),
-                    String(post.authorProfileHref),
-                    String(post.postHref),
-                    String(post.createdAt),
-                ])
-                data[6] = [createPosts, createPosts.length ? null : I18N["create.no_posts"], createI18n]
-            }
+                    `https://beta-storage.vercel.app/${DL?.data?.profile!}=s600-c`,
+                    "/_/Run/Upload/Profile"
+                ]
+            ], createI18n]
+        } else {
+            data[1] = [
+                I18N["require.profile.alert"],
+                "",
+                "\uf3dd",
+                [["/create/profile_fisrt", I18N["require.profile.btn"]]]
+            ]
         }
     } else if (path.startsWith("/post/")) {
         path = path.slice(6);
@@ -812,7 +742,7 @@ export async function PageHenadleData(
             }
             data[7][0] = profile.description
                 ? profile.description
-                : I18N["post.default_title"].replace("{name}", profile.name)
+                : I18N["post.default_title"].replace("$NAME", profile.name)
             data[5] = [
                 profile.id,
                 [
@@ -1001,9 +931,9 @@ export async function PageHenadleData(
     } else if (path == "/about") {
         data[7][0] = I18N["about.title"]
         data[4] = [
-            [1, "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fca5a5'/%3E%3Cstop offset='100%25' stop-color='%23f472b6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='500' height='100' rx='0' fill='%23fff1f2'/%3E%3Crect x='220' y='20' width='60' height='60' rx='16' fill='url(%23g)'/%3E%3C/svg%3E", I18N["about.banner.alt"], "_a001"],
+            [1, "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fca5a5'/%3E%3Cstop offset='100%25' stop-color='%23f472b6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='500' height='100' rx='0' fill='%23fff1f2'/%3E%3Crect x='220' y='20' width='60' height='60' rx='16' fill='url(%23g)'/%3E%3C/svg%3E", "", "_a001"],
 
-            [0, I18N["about.h1"], "h1"],
+            [0, I18N["about.title"], "h1"],
             [0, I18N["about.span"], "wadl"],
             [2, "Company: Yotheness", "https://yothness.vercel.app"],
 
