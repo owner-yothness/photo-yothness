@@ -116,8 +116,8 @@ select * from inserted
                 .update(data)
                 .digest('base64url'),
             {
-                secure: isDev,
-                priority: "Medium",
+                secure: true,
+                priority: "High",
                 sameSite: isDev ? "Lax" : "None",
                 path: "/",
                 expires,
